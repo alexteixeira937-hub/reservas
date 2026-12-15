@@ -123,6 +123,14 @@ label.f{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:.95rem;
 .cal .d.today{outline:3px solid var(--today);outline-offset:-3px}
 .cal .d .dot{width:9px;height:9px;border-radius:50%;background:var(--dot);margin-top:3px}
 .cal .d.busy .dot{background:var(--on-casa)}
+.rp{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px}
+.rp .rp-st{font-size:1.05rem;min-height:2.7em}
+.rp .cal{margin:0}
+.rpcal .d{height:calc(1.5rem + 18px);font-size:calc(12px + .4rem);background:var(--surface-2)}
+.rpcal .d.inr{background:var(--p1-soft);color:var(--deep);font-weight:700}
+.rpcal .d.sel{background:var(--p1);color:var(--on-p1);font-weight:700}
+.rpcal .d.occ{background:repeating-linear-gradient(135deg,var(--surface-2) 0 6px,var(--line) 6px 11px);color:var(--muted)}
+.sw.sel{background:var(--p1)} .sw.inr{background:var(--p1-soft);border:1px solid var(--line)} .sw.occ{background:repeating-linear-gradient(135deg,var(--surface-2) 0 3px,var(--field) 3px 5px)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.95rem;color:var(--ink-2)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .sw{width:16px;height:16px;border-radius:5px;background:var(--casa-g);display:inline-block}
@@ -198,7 +206,7 @@ nav.tabs svg{width:24px;height:24px}
 <script>
 "use strict";
 /* ===== Configuração ===== */
-const APP_VERSION = "2026.12.15-2";
+const APP_VERSION = "2026.12.15-3";
 const GOOGLE_CLIENT_ID = "681239259252-tp0tso3opp3gc5oh1m7n76srfpt2pv1i.apps.googleusercontent.com";
 const PFX = "rsv-";                        // prefixo único deste app (mesma origem de outros planners)
 const DRIVE_FILE = "app-reservas-dados.json";
@@ -236,6 +244,8 @@ function periodo(e, s){ const [y1,m1,d1] = ymd(e), [y2,m2,d2] = ymd(s);
 function dmy(s){ const [y,m,d] = ymd(s); return `${pad(d)}/${pad(m)}/${y}`; }
 function quando(s){ const n = dn(s) - dn(hoje()); if (n === 0) return "hoje"; if (n === 1) return "amanhã"; if (n > 1) return `em ${n} dias`; if (n === -1) return "ontem"; return `há ${-n} dias`; }
 const noites = r => Math.max(0, dn(r.saida) - dn(r.entrada));
+const nomeH = r => (r.hospede || "").trim() || "Sem nome";
+const semValor = r => num(r.valor) <= 0;
 const casaNome = id => (CASAS.find(c => c.id === id) || CASAS[0]).nome;
 function lsGet(k, def){ try { const v = localStorage.getItem(K(k)); return v == null ? def : JSON.parse(v); } catch { return def; } }
 function lsSet(k, v){ try { localStorage.setItem(K(k), JSON.stringify(v)); return true; } catch { return false; } }
@@ -303,7 +313,7 @@ function feriados(y, casa){
 /* ===== Estado da tela ===== */
 const agora = new Date();
 const UI = { tab: "inicio", casa: lsGet("casa", "g"), calY: agora.getFullYear(), calM: agora.getMonth() + 1,
-  despY: agora.getFullYear(), despM: agora.getMonth() + 1, calcDiaria: null, calcOutro: "", calcE: hoje(), calcS: addDias(hoje(), 1), stack: [] };
+  despY: agora.getFullYear(), despM: agora.getMonth() + 1, calcDiaria: null, calcOutro: "", calc: {entrada: hoje(), saida: addDias(hoje(), 1), passo: "entrada"}, stack: [] };
 
 /* ===== Aparência e letra (só neste aparelho) ===== */
 function aplicaAparencia(){
@@ -322,9 +332,9 @@ function segOpts(act, v, opts, label){ return `<div class="seg${opts.length > 2 
 function cardReserva(r, info){
   return `<button type="button" class="card link" data-act="abrir" data-v="${r.id}">
     <div class="row">${tagCasa(r.casa, r.origem === "airbnb" ? "Airbnb" : "Direto")}<span class="muted">${esc(info || "")}</span></div>
-    <div class="name">${esc(r.hospede || "Sem nome")}</div>
+    <div class="name">${esc(nomeH(r))}</div>
     <div style="font-size:1.05rem;margin-top:2px">${periodo(r.entrada, r.saida)}</div>
-    ${falta(r) > 0 ? `<div class="muted" style="margin-top:4px">Falta receber ${R$(falta(r))}</div>` : `<div style="margin-top:4px;color:var(--good);font-weight:600">Pago</div>`}
+    ${semValor(r) ? `<div style="margin-top:4px;color:var(--warn);font-weight:600">Valor a combinar</div>` : falta(r) > 0 ? `<div class="muted" style="margin-top:4px">Falta receber ${R$(falta(r))}</div>` : `<div style="margin-top:4px;color:var(--good);font-weight:600">Pago</div>`}
   </button>`;
 }
 
@@ -343,7 +353,7 @@ telas.inicio = () => {
   let html = `<div class="row"><h1>Suas reservas</h1>${statusPill()}</div>
     <p class="muted" style="font-size:1.05rem">${cap(SEMANA[dow(h)])}, ${dataCurta(h)}</p>
     <button type="button" class="btn" data-act="nova" aria-keyshortcuts="N" title="Atalho no computador: tecla N">Nova reserva<span class="atalho" aria-hidden="true">N</span></button>`;
-  for (const r of airbnb) html += `<div class="alert"><strong>O Airbnb já pagou a reserva de ${esc(r.hospede)}?</strong><br>${R$(falta(r))}, previsto para ${dmy(airbnbData(r))}.
+  for (const r of airbnb) html += `<div class="alert"><strong>O Airbnb já pagou a reserva de ${esc(nomeH(r))}?</strong><br>${R$(falta(r))}, previsto para ${dmy(airbnbData(r))}.
       <div class="grid2" style="margin-top:10px"><button type="button" class="btn small" data-act="airbnbOk" data-v="${r.id}">Sim, já caiu</button><button type="button" class="btn line small" data-act="airbnbAdiar" data-v="${r.id}">Ainda não</button></div></div>`;
   if (dentro.length) { html += `<h2>Hospedados agora</h2>`; html += dentro.map(r => cardReserva(r, "sai " + quando(r.saida))).join(""); }
   html += `<h2>Próximas entradas</h2>`;
@@ -369,7 +379,7 @@ telas.calendario = () => {
     const s = iso(y, m, d), n = dn(s), id = ocup[n], f = fer[s];
     const cls = ["d", id ? "busy" : (saida[n] ? "out" : ""), id && rs.find(x => x.id === id).entrada === s && d > 1 && ocup[n - 1] ? "start" : "", s === h ? "today" : ""].join(" ");
     const r = id && rs.find(x => x.id === id);
-    const lab = `${d} de ${MESES[m-1]}${id ? ", ocupado por " + (r.hospede || "") : saida[n] ? ", dia de saída" : ", livre"}${f ? ", feriado: " + f : ""}`;
+    const lab = `${d} de ${MESES[m-1]}${id ? ", ocupado por " + nomeH(r) : saida[n] ? ", dia de saída" : ", livre"}${f ? ", feriado: " + f : ""}`;
     cells += `<button type="button" class="${cls}" data-act="dia" data-v="${s}" aria-label="${esc(lab)}">${d}${f ? `<span class="dot" aria-hidden="true"></span>` : ""}</button>`;
   }
   const fers = Object.keys(fer).filter(k => k.startsWith(ini.slice(0, 7))).sort();
@@ -390,19 +400,19 @@ telas.calcular = () => {
   const ds = S.diarias.slice().sort((a, b) => a.nome.localeCompare(b.nome));
   const sel = ds.find(d => d.id === UI.calcDiaria);
   const valor = sel ? num(sel.valor) : num(UI.calcOutro);
-  const n = Math.max(0, dn(UI.calcS) - dn(UI.calcE));
+  const n = UI.calc.entrada && UI.calc.saida ? Math.max(0, dn(UI.calc.saida) - dn(UI.calc.entrada)) : 0;
   return `<h1>Calcular valor</h1>
     <h2>Valor da diária</h2>
     ${ds.length ? `<div class="stack">${ds.map(d => `<button type="button" class="card link row" style="min-height:56px;${d.id === UI.calcDiaria ? "border:2.5px solid var(--p1);background:var(--p1-soft)" : ""}" data-act="calcDiaria" data-v="${d.id}" aria-pressed="${d.id === UI.calcDiaria}"><span>${esc(d.nome)}</span><strong>${R$(d.valor)}</strong></button>`).join("")}</div>`
       : `<p class="muted">Nenhum valor salvo ainda. Digite abaixo e toque em Salvar.</p>`}
     <div class="grid2" style="align-items:end"><label class="f">${ds.length ? "Ou digite outro valor" : "Valor da diária"}<input id="calcOutro" inputmode="decimal" autocomplete="off" placeholder="R$ 0,00" value="${esc(UI.calcOutro)}"></label>
       <button type="button" class="btn line" data-act="salvarDiaria">Salvar este valor</button></div>
-    <div class="grid2"><label class="f">Entrada<input type="date" id="calcE" value="${UI.calcE}"></label><label class="f">Saída<input type="date" id="calcS" value="${UI.calcS}"></label></div>
+    ${datasUI("calc")}
     <div class="card soft" id="calcRes">${resCalc(n, valor)}</div>
     <button type="button" class="btn" data-act="usarCalc" ${n > 0 && valor > 0 ? "" : "disabled"}>Usar em uma reserva</button>`;
 };
 function resCalc(n, valor){
-  if (n <= 0) return `<div style="font-size:1.05rem">A saída precisa ser depois da entrada.</div>`;
+  if (n <= 0) return `<div style="font-size:1.05rem">Escolha a entrada e a saída no calendário.</div>`;
   return `<div style="font-size:1.05rem">${n} ${n === 1 ? "diária" : "diárias"} × ${R$(valor)}</div><div class="big" style="font-size:2.2rem;margin-top:4px">${R$(n * valor)}</div>`;
 }
 telas.ajustes = () => {
@@ -451,11 +461,12 @@ folhas.reserva = ({id}) => {
   const pgs = r.pagamentos.slice().sort((a, b) => a.data.localeCompare(b.data));
   return `<h1>Reserva</h1>
     <div>${tagCasa(r.casa, r.origem === "airbnb" ? "Airbnb" : "Direto")}</div>
-    <div class="card"><div class="name" style="margin:0;font-size:1.4rem">${esc(r.hospede)}</div>
+    <div class="card"><div class="name" style="margin:0;font-size:1.4rem">${esc(nomeH(r))}</div>
       <div style="font-size:1.1rem;margin-top:4px">${periodo(r.entrada, r.saida)}</div>
       <div class="muted">${noites(r)} ${noites(r) === 1 ? "diária" : "diárias"}${r.tel ? " · " + esc(r.tel) : ""}</div>
       ${r.obs ? `<p style="margin-top:8px;white-space:pre-line">${esc(r.obs)}</p>` : ""}</div>
-    <div class="card"><div class="kv"><span>Total</span><strong>${R$(r.valor)}</strong></div>
+    ${semValor(r) ? `<div class="alert"><strong>Valor a combinar.</strong> Toque em Editar reserva para colocar o valor.</div>` : ""}
+    <div class="card"><div class="kv"><span>Total</span><strong>${semValor(r) ? "A combinar" : R$(r.valor)}</strong></div>
       <div class="kv"><span>Já recebido</span><strong>${R$(pago(r))}</strong></div>
       <div class="kv" style="color:${falta(r) > 0 ? "var(--warn)" : "var(--good)"}"><span>${falta(r) > 0 ? "Falta receber" : "Tudo pago"}</span><strong>${falta(r) > 0 ? R$(falta(r)) : "✓"}</strong></div>
       ${r.origem === "airbnb" && falta(r) > 0 ? `<p class="muted">O Airbnb deve pagar em ${dmy(airbnbData(r))}, um dia depois da entrada.</p>` : ""}</div>
@@ -468,6 +479,54 @@ folhas.reserva = ({id}) => {
       <button type="button" class="btn ghost" data-act="excluir" data-v="${r.id}">Excluir reserva</button>
     </div>`;
 };
+/* ===== Escolher datas: um calendário só (toque na entrada e na saída) ou digitar ===== */
+const ctxObj = c => c === "form" ? UI.form : UI.calc;
+function datasUI(c){
+  const o = ctxObj(c), campo = (k, t) => `<label class="f">${t}<input data-rd="${k}" data-ctx="${c}" inputmode="numeric" autocomplete="off" placeholder="dd/mm/aaaa" maxlength="10" value="${o[k] ? dmy(o[k]) : ""}"></label>`;
+  return `<div class="grid2">${campo("entrada", "Entrada")}${campo("saida", "Saída")}</div><div class="rp" id="rp-${c}">${rpHtml(c)}</div>`;
+}
+function rpHtml(c){
+  const o = ctxObj(c); if (!o.pY) { const [y, m] = ymd(o.entrada || hoje()); o.pY = y; o.pM = m; }
+  const y = o.pY, m = o.pM, ini = iso(y, m, 1), dias = new Date(Date.UTC(y, m, 0)).getUTCDate(), fimEx = addDias(iso(y, m, dias), 1), h = hoje();
+  const casa = c === "form" ? o.casa : null, occ = {};
+  if (casa) for (const r of S.reservas) if (r.casa === casa && r.id !== o.id && r.entrada < fimEx && r.saida > ini) for (let d = Math.max(dn(r.entrada), dn(ini)); d < Math.min(dn(r.saida), dn(fimEx)); d++) occ[d] = nomeH(r);
+  const temS = o.entrada && o.saida && o.saida > o.entrada, n = temS ? dn(o.saida) - dn(o.entrada) : 0;
+  const st = !o.entrada ? "Toque no dia da <strong>entrada</strong>." : !temS || o.passo === "saida" ? `Entrada ${dmy(o.entrada)}. Agora toque no dia da <strong>saída</strong>.` : `<strong>${n} ${n === 1 ? "diária" : "diárias"}</strong>: ${periodo(o.entrada, o.saida)}. Para mudar, toque na nova entrada.`;
+  let cells = ["dom","seg","ter","qua","qui","sex","sáb"].map(d => `<div class="wd" aria-hidden="true">${d}</div>`).join("");
+  for (let i = 0; i < dow(ini); i++) cells += `<div></div>`;
+  for (let d = 1; d <= dias; d++) {
+    const s = iso(y, m, d), k = dn(s), e = s === o.entrada, sa = temS && s === o.saida, inr = temS && s > o.entrada && s < o.saida, oc = occ[k];
+    const cls = ["d", e || sa ? "sel" : inr ? "inr" : "", oc && !e && !sa && !inr ? "occ" : "", s === h ? "today" : ""].join(" ");
+    const lab = `${d} de ${MESES[m-1]}${e ? ", entrada" : sa ? ", saída" : inr ? ", dentro da reserva" : ""}${oc ? ", ocupado por " + oc : ""}`;
+    cells += `<button type="button" class="${cls}" data-act="rpDia" data-ctx="${c}" data-v="${s}" aria-label="${esc(lab)}">${d}</button>`;
+  }
+  return `<p class="rp-st" aria-live="polite">${st}</p>
+    <div class="monthbar"><button type="button" class="nav" data-act="rpMes" data-ctx="${c}" data-v="-1" aria-label="Mês anterior">‹</button><div class="title" style="display:flex;align-items:center;justify-content:center">${cap(MESES[m-1])} ${y}</div><button type="button" class="nav" data-act="rpMes" data-ctx="${c}" data-v="1" aria-label="Próximo mês">›</button></div>
+    <div class="cal rpcal">${cells}</div>
+    ${casa ? `<div class="legend"><span><i class="sw sel"></i>Entrada e saída</span><span><i class="sw inr"></i>Dias da reserva</span><span><i class="sw occ"></i>Já ocupado</span></div>` : ""}`;
+}
+function rpAtualiza(c){
+  const o = ctxObj(c), box = $("#rp-" + c); if (box) box.innerHTML = rpHtml(c);
+  document.querySelectorAll(`[data-rd][data-ctx="${c}"]`).forEach(i => { if (i !== document.activeElement) i.value = o[i.dataset.rd] ? dmy(o[i.dataset.rd]) : ""; });
+  c === "form" ? atualizaForm() : atualizaCalc();
+}
+function rpDia(c, s){
+  const o = ctxObj(c);
+  if (!o.entrada || o.passo !== "saida" || s <= o.entrada) { o.entrada = s; o.saida = ""; o.passo = "saida"; }
+  else { o.saida = s; o.passo = "entrada"; o._dur = dn(s) - dn(o.entrada); }
+  rpAtualiza(c);
+}
+function rpDigita(t){
+  const c = t.dataset.ctx, k = t.dataset.rd, o = ctxObj(c), v = t.value.replace(/\D/g, "").slice(0, 8);
+  t.value = v.length > 4 ? `${v.slice(0, 2)}/${v.slice(2, 4)}/${v.slice(4)}` : v.length > 2 ? `${v.slice(0, 2)}/${v.slice(2)}` : v;
+  if (v.length < 8) { o[k] = ""; rpAtualiza(c); return; }
+  const d = +v.slice(0, 2), m = +v.slice(2, 4), y = +v.slice(4), s = iso(y, m, d);
+  if (m < 1 || m > 12 || y < 1900 || y > 2200 || fromDn(dn(s)) !== s) { o[k] = ""; rpAtualiza(c); toast("Essa data não existe. Confira o dia e o mês."); return; }
+  o[k] = s; o.pY = y; o.pM = m; o.passo = "entrada";
+  if (k === "entrada" && (!o.saida || o.saida <= s)) o.saida = addDias(s, o._dur || 1);
+  if (k === "saida" && o.entrada && s > o.entrada) o._dur = dn(s) - dn(o.entrada);
+  rpAtualiza(c);
+}
 folhas.form = () => {
   const F = UI.form, nova = !F.id;
   return `<h1>${nova ? "Nova reserva" : "Editar reserva"}</h1>
@@ -475,7 +534,7 @@ folhas.form = () => {
     ${segOpts("fOrigem", F.origem, [["direto", "Direto"], ["airbnb", "Airbnb"]], "Origem da reserva")}
     <div class="grid2"><label class="f">Nome do hóspede<input data-f="hospede" value="${esc(F.hospede)}" autocomplete="off" autocapitalize="words"></label>
       <label class="f">WhatsApp (opcional)<input data-f="tel" type="tel" inputmode="tel" value="${esc(F.tel)}" placeholder="(71) 90000-0000"></label></div>
-    <div class="grid2"><label class="f">Entrada<input data-f="entrada" type="date" value="${F.entrada}"></label><label class="f">Saída<input data-f="saida" type="date" value="${F.saida}" min="${F.entrada ? addDias(F.entrada, 1) : ""}"></label></div>
+    ${datasUI("form")}
     <label class="f" id="lblValor">${F.origem === "airbnb" ? "Valor que o Airbnb vai pagar" : "Valor total"}<input data-f="valor" inputmode="decimal" autocomplete="off" value="${esc(F.valor)}" placeholder="R$ 0,00"></label>
     <div id="fDiaria"></div>
     ${nova && F.origem === "direto" ? `<label class="f">Já pago (sinal)<input data-f="pagoIni" inputmode="decimal" autocomplete="off" value="${esc(F.pagoIni)}" placeholder="R$ 0,00"></label>` : ""}
@@ -486,19 +545,16 @@ folhas.form = () => {
 };
 function atualizaForm(){
   const F = UI.form, info = $("#fInfo"), bt = $("#fSalvar"); if (!info) return;
-  const msgs = []; let ok = true;
-  if (!F.hospede.trim()) ok = false;
-  if (!F.entrada || !F.saida) ok = false;
-  else if (F.saida <= F.entrada) { ok = false; msgs.push(`<div class="alert bad">A saída precisa ser depois da entrada.</div>`); }
-  else {
+  const msgs = [], ok = !!(F.entrada && F.saida && F.saida > F.entrada);
+  if (ok) {
     const c = conflito(F.casa, F.entrada, F.saida, F.id);
-    if (c) { ok = false; msgs.push(`<div class="alert bad" role="alert"><strong>Essas datas já estão ocupadas.</strong><br>${esc(c.hospede)} está em ${casaNome(c.casa)} de ${periodo(c.entrada, c.saida)}.</div>`); }
-    const n = dn(F.saida) - dn(F.entrada);
-    msgs.push(`<div class="alert info">${n} ${n === 1 ? "diária" : "diárias"}${F.origem === "airbnb" ? `. <strong>Recebe em ${dmy(addDias(F.entrada, 1))}</strong>, um dia depois da entrada.` : "."}</div>`);
+    if (c) msgs.push(`<div class="alert" role="alert"><strong>Atenção: essas datas cruzam com outra reserva.</strong><br>${esc(nomeH(c))} está em ${casaNome(c.casa)} de ${periodo(c.entrada, c.saida)}. Dá para salvar mesmo assim.</div>`);
+    if (F.origem === "airbnb") msgs.push(`<div class="alert info"><strong>Recebe em ${dmy(addDias(F.entrada, 1))}</strong>, um dia depois da entrada.</div>`);
+    const faltam = [!F.hospede.trim() && "o nome", num(F.valor) <= 0 && "o valor"].filter(Boolean);
+    if (faltam.length) msgs.push(`<p class="muted">Sem ${faltam.join(" e ")} por enquanto. Dá para salvar e completar depois${num(F.valor) <= 0 ? "; fica como “valor a combinar”" : ""}.</p>`);
   }
-  if (num(F.valor) <= 0) ok = false;
   info.innerHTML = msgs.join("");
-  bt.disabled = !ok; bt.textContent = ok ? "Salvar reserva" : (!F.hospede.trim() ? "Escreva o nome do hóspede" : num(F.valor) <= 0 && F.saida > F.entrada && !conflito(F.casa, F.entrada, F.saida, F.id) ? "Escreva o valor" : "Confira os dados acima");
+  bt.disabled = !ok; bt.textContent = ok ? "Salvar reserva" : !F.entrada ? "Escolha o dia da entrada" : "Escolha o dia da saída";
   const fd = $("#fDiaria"), n = F.entrada && F.saida ? dn(F.saida) - dn(F.entrada) : 0;
   if (fd) fd.innerHTML = n > 0 && S.diarias.length ? `<div class="row" style="justify-content:flex-start">${S.diarias.map(d => `<button type="button" class="pill" style="border:1px solid var(--line);min-height:44px" data-act="fUsaDiaria" data-v="${d.id}">${esc(d.nome)}: ${n} × ${R$(d.valor)}</button>`).join("")}</div>` : "";
 }
@@ -586,7 +642,7 @@ function toast(msg, acao, fn){
 
 /* ===== Ações ===== */
 function novaReserva(pre){
-  UI.form = Object.assign({id: null, casa: UI.casa, origem: "direto", hospede: "", tel: "", entrada: hoje(), saida: addDias(hoje(), 1), valor: "", pagoIni: "", obs: ""}, pre || {});
+  UI.form = Object.assign({id: null, casa: UI.casa, origem: "direto", hospede: "", tel: "", entrada: hoje(), saida: addDias(hoje(), 1), valor: "", pagoIni: "", obs: "", passo: "entrada"}, pre || {});
   abrirFolha("form");
 }
 const acoes = {
@@ -613,10 +669,14 @@ const acoes = {
   imprimir: () => imprimir(),
   despesas: () => { UI.despY = new Date().getFullYear(); UI.despM = new Date().getMonth() + 1; abrirFolha("despesas"); },
   fCasa: v => { UI.form.casa = v; renderFolha(); },
+  rpDia: (v, el) => rpDia(el.dataset.ctx, v),
+  rpMes: (v, el) => { const o = ctxObj(el.dataset.ctx); let m = o.pM + Number(v), y = o.pY; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } o.pM = m; o.pY = y; rpAtualiza(el.dataset.ctx); },
   fOrigem: v => { UI.form.origem = v; renderFolha(); },
   fUsaDiaria: v => { const d = S.diarias.find(x => x.id === v), F = UI.form; if (!d) return; F.valor = String(num(d.valor) * (dn(F.saida) - dn(F.entrada))).replace(".", ","); renderFolha(); },
-  salvarForm: () => {
+  salvarForm: async () => {
     const F = UI.form; atualizaForm(); if ($("#fSalvar").disabled) return;
+    const c = conflito(F.casa, F.entrada, F.saida, F.id);
+    if (c && !await confirma("As datas cruzam com outra reserva", `${esc(nomeH(c))} está em ${casaNome(c.casa)} de ${periodo(c.entrada, c.saida)}. Quer salvar mesmo assim?`, "Salvar mesmo assim", "Voltar e mudar")) return;
     const base = {casa: F.casa, origem: F.origem, hospede: F.hospede.trim(), tel: F.tel.trim(), entrada: F.entrada, saida: F.saida, valor: num(F.valor), obs: F.obs.trim()};
     let id = F.id;
     if (id) { const r = S.reservas.find(x => x.id === id); Object.assign(r, base); }
@@ -629,10 +689,10 @@ const acoes = {
     { const [yy, mm] = ymd(F.entrada); UI.calY = yy; UI.calM = mm; }
     renderFolha(); render(); toast(eraNova ? "Reserva salva" : "Alterações salvas");
   },
-  editar: v => { const r = S.reservas.find(x => x.id === v); UI.form = {id: r.id, casa: r.casa, origem: r.origem, hospede: r.hospede, tel: r.tel || "", entrada: r.entrada, saida: r.saida, valor: String(r.valor).replace(".", ","), pagoIni: "", obs: r.obs || ""}; abrirFolha("form"); },
+  editar: v => { const r = S.reservas.find(x => x.id === v); UI.form = {id: r.id, casa: r.casa, origem: r.origem, hospede: r.hospede, tel: r.tel || "", entrada: r.entrada, saida: r.saida, valor: semValor(r) ? "" : String(r.valor).replace(".", ","), pagoIni: "", obs: r.obs || "", passo: "entrada"}; abrirFolha("form"); },
   excluir: async v => {
     const r = S.reservas.find(x => x.id === v);
-    if (!await confirma(`Excluir a reserva de ${esc(r.hospede)}?`, `Os dias ${periodo(r.entrada, r.saida)} voltam a ficar livres em ${casaNome(r.casa)}.`, "Sim, excluir")) return;
+    if (!await confirma(`Excluir a reserva de ${esc(nomeH(r))}?`, `Os dias ${periodo(r.entrada, r.saida)} voltam a ficar livres em ${casaNome(r.casa)}.`, "Sim, excluir")) return;
     const copia = JSON.parse(JSON.stringify(r)); S.reservas = S.reservas.filter(x => x.id !== v); salvar(); fecharFolha();
     toast("Reserva excluída", "Desfazer", () => { S.reservas.push(copia); salvar(); render(); });
   },
@@ -656,8 +716,8 @@ const acoes = {
     const nome = await dialogo("Salvar valor", `<label class="f">Nome deste valor<input id="sdN" placeholder="Ex.: Guarajuba, alta temporada" autocomplete="off"></label>`, [{t: "Cancelar", v: false, c: "line"}, {t: "Salvar", v: true}]) && $("#sdN").value.trim();
     if (!nome) return; const d = {id: uid(), nome, valor: val}; S.diarias.push(d); UI.calcDiaria = d.id; UI.calcOutro = ""; salvar(); render(); toast("Valor salvo");
   },
-  usarCalc: () => { const d = S.diarias.find(x => x.id === UI.calcDiaria), val = d ? num(d.valor) : num(UI.calcOutro), n = dn(UI.calcS) - dn(UI.calcE);
-    novaReserva({entrada: UI.calcE, saida: UI.calcS, valor: String(Math.round(val * n * 100) / 100).replace(".", ",")}); },
+  usarCalc: () => { const d = S.diarias.find(x => x.id === UI.calcDiaria), val = d ? num(d.valor) : num(UI.calcOutro), n = dn(UI.calc.saida) - dn(UI.calc.entrada);
+    novaReserva({entrada: UI.calc.entrada, saida: UI.calc.saida, valor: String(Math.round(val * n * 100) / 100).replace(".", ",")}); },
   addDesp: () => {
     const desc = $("#dDesc").value.trim(), val = num($("#dValor").value), data = $("#dData").value;
     if (!desc) return toast("Escreva o que foi a despesa"); if (val <= 0) return toast("Escreva o valor"); if (!data) return toast("Escolha a data");
@@ -698,22 +758,19 @@ document.addEventListener("keydown", e => {
   if ($("#dlg").classList.contains("open")) { $("#dlg").dispatchEvent(new MouseEvent("click", {bubbles: true})); return; }
   if (UI.stack.length && !$("#lock").classList.contains("open")) fecharFolha();
 });
+// ao tocar num campo de data já preenchido, o primeiro número digitado começa a data do zero
+document.addEventListener("focusin", e => { if (e.target.dataset && e.target.dataset.rd) e.target.dataset.novo = "1"; });
+document.addEventListener("beforeinput", e => { const t = e.target; if (t.dataset && t.dataset.rd && t.dataset.novo) { delete t.dataset.novo; if ((e.inputType || "").startsWith("insert") && t.value.length >= 10) t.value = ""; } });
 document.addEventListener("input", e => {
   const t = e.target;
+  if (t.dataset.rd) { rpDigita(t); return; }
   if (t.dataset.f && UI.form) {
     UI.form[t.dataset.f] = t.value;
-    if (t.dataset.f === "entrada" && /^\d{4}-\d\d-\d\d$/.test(t.value)) {      // a saída acompanha a entrada (o seletor abre no mês certo)
-      const si = document.querySelector('[data-f="saida"]'), F = UI.form, dur = F._dur || 1;
-      if (!F.saida || F.saida <= t.value) { F.saida = addDias(t.value, dur); if (si) si.value = F.saida; }
-      if (si) si.min = addDias(t.value, 1);
-    }
-    if (t.dataset.f === "saida" && UI.form.entrada && t.value > UI.form.entrada) UI.form._dur = dn(t.value) - dn(UI.form.entrada);
     atualizaForm(); return; }
   if (t.id === "calcOutro") { UI.calcOutro = t.value; if (t.value) UI.calcDiaria = null; atualizaCalc(); }
-  if (t.id === "calcE" || t.id === "calcS") { UI[t.id] = t.value; atualizaCalc(); }
 });
 function atualizaCalc(){
-  const d = S.diarias.find(x => x.id === UI.calcDiaria), val = d ? num(d.valor) : num(UI.calcOutro), n = UI.calcE && UI.calcS ? dn(UI.calcS) - dn(UI.calcE) : 0;
+  const d = S.diarias.find(x => x.id === UI.calcDiaria), val = d ? num(d.valor) : num(UI.calcOutro), n = UI.calc.entrada && UI.calc.saida && UI.calc.saida > UI.calc.entrada ? dn(UI.calc.saida) - dn(UI.calc.entrada) : 0;
   $("#calcRes").innerHTML = resCalc(n, val); const b = document.querySelector('[data-act="usarCalc"]'); if (b) b.disabled = !(n > 0 && val > 0);
   document.querySelectorAll('[data-act="calcDiaria"]').forEach(x => { const on = x.dataset.v === UI.calcDiaria; x.setAttribute("aria-pressed", on); x.style.border = on ? "2.5px solid var(--p1)" : ""; x.style.background = on ? "var(--p1-soft)" : ""; });
 }
@@ -736,18 +793,18 @@ function imprimir(){
   for (let i = 0; i < dow(ini); i++) { tr += "<td></td>"; col++; }
   for (let d = 1; d <= dias; d++) {
     const s = iso(y, m, d), r = rs.find(x => x.entrada <= s && x.saida > s), sai = rs.find(x => x.saida === s);
-    tr += `<td class="${r ? "b" : ""}"><div class="n">${d}</div>${fer[s] ? `<div class="fer">${esc(fer[s])}</div>` : ""}${r && (r.entrada === s || d === 1) ? `<div>${esc(r.hospede)}<br>${R$(r.valor)}</div>` : ""}${sai && !r ? `<div>saída ${esc(sai.hospede)}</div>` : ""}</td>`;
+    tr += `<td class="${r ? "b" : ""}"><div class="n">${d}</div>${fer[s] ? `<div class="fer">${esc(fer[s])}</div>` : ""}${r && (r.entrada === s || d === 1) ? `<div>${esc(nomeH(r))}<br>${semValor(r) ? "a combinar" : R$(r.valor)}</div>` : ""}${sai && !r ? `<div>saída ${esc(nomeH(sai))}</div>` : ""}</td>`;
     if (++col === 7) { html += tr + "</tr>"; tr = "<tr>"; col = 0; }
   }
   if (col) html += tr + "<td></td>".repeat(7 - col) + "</tr>";
   $("#print").innerHTML = `<h1>${casaNome(casa)}: ${cap(MESES[m-1])} de ${y}</h1><table><thead><tr>${["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map(d => `<th>${d}</th>`).join("")}</tr></thead><tbody>${html}</tbody></table>
-    <ul>${rs.map(r => `<li>${esc(r.hospede)}: ${periodo(r.entrada, r.saida)} · ${r.origem === "airbnb" ? "Airbnb" : "Direto"} · ${R$(r.valor)}${falta(r) > 0 ? ` (falta ${R$(falta(r))})` : " (pago)"}</li>`).join("")}</ul>`;
+    <ul>${rs.map(r => `<li>${esc(nomeH(r))}: ${periodo(r.entrada, r.saida)} · ${r.origem === "airbnb" ? "Airbnb" : "Direto"} · ${R$(r.valor)}${falta(r) > 0 ? ` (falta ${R$(falta(r))})` : " (pago)"}</li>`).join("")}</ul>`;
   setTimeout(() => window.print(), 50);
 }
 function baixarIcs(rs, nome){
   const dt = s => s.replace(/-/g, ""), st = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
   const ev = rs.map(r => ["BEGIN:VEVENT", `UID:${r.id}@reservas`, `DTSTAMP:${st}`, `DTSTART;VALUE=DATE:${dt(r.entrada)}`, `DTEND;VALUE=DATE:${dt(r.saida)}`,
-    `SUMMARY:${casaNome(r.casa)}: ${(r.hospede || "").replace(/[,;\\]/g, " ")}${r.origem === "airbnb" ? " (Airbnb)" : ""}`, `DESCRIPTION:Entrada ${dmy(r.entrada)}\\, saída ${dmy(r.saida)}`, "END:VEVENT"].join("\r\n"));
+    `SUMMARY:${casaNome(r.casa)}: ${nomeH(r).replace(/[,;\\]/g, " ")}${r.origem === "airbnb" ? " (Airbnb)" : ""}`, `DESCRIPTION:Entrada ${dmy(r.entrada)}\\, saída ${dmy(r.saida)}`, "END:VEVENT"].join("\r\n"));
   baixar(new Blob(["BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Reservas//PT\r\n" + ev.join("\r\n") + "\r\nEND:VCALENDAR\r\n"], {type: "text/calendar"}), nome);
 }
 async function baixar(blob, nome){
