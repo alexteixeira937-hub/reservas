@@ -76,6 +76,8 @@ p{margin:0}
 .pill.ok{background:var(--good-soft);color:var(--good)}.pill.warn{background:var(--warn-soft);color:var(--warn)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:6px 18px;border-radius:12px;border:2px solid var(--p1);
   background:var(--p1);color:var(--on-p1);font-weight:700;font-size:1.05rem;text-decoration:none;text-align:center;width:100%}
+.btn .atalho{display:none;border:1.5px solid currentColor;border-radius:6px;padding:0 6px;font-size:.8rem;opacity:.8}
+@media (pointer:fine) and (hover:hover){.btn .atalho{display:inline-block}}
 .btn.line{background:var(--surface);color:var(--deep);border-color:var(--p1)}
 .btn.danger{background:var(--surface);color:var(--bad);border-color:var(--bad)}
 .btn.ghost{background:transparent;border-color:transparent;color:var(--bad);min-height:48px}
@@ -196,7 +198,7 @@ nav.tabs svg{width:24px;height:24px}
 <script>
 "use strict";
 /* ===== Configuração ===== */
-const APP_VERSION = "2026.12.15-1";
+const APP_VERSION = "2026.12.15-2";
 const GOOGLE_CLIENT_ID = "681239259252-tp0tso3opp3gc5oh1m7n76srfpt2pv1i.apps.googleusercontent.com";
 const PFX = "rsv-";                        // prefixo único deste app (mesma origem de outros planners)
 const DRIVE_FILE = "app-reservas-dados.json";
@@ -331,7 +333,7 @@ const telas = {};
 telas.inicio = () => {
   const h = hoje(), [y, m] = ymd(h);
   const dentro = S.reservas.filter(r => r.entrada <= h && r.saida > h).sort((a, b) => a.saida.localeCompare(b.saida));
-  const prox = S.reservas.filter(r => r.entrada > h).sort((a, b) => a.entrada.localeCompare(b.entrada)).slice(0, 5);
+  const todas = S.reservas.filter(r => r.entrada > h).sort((a, b) => a.entrada.localeCompare(b.entrada)), prox = todas.slice(0, 8);
   const adiar = lsGet("adiar", {});
   const airbnb = S.reservas.filter(r => r.origem === "airbnb" && falta(r) > 0 && airbnbData(r) <= h && !(adiar[r.id] && adiar[r.id] >= h))
     .sort((a, b) => a.entrada.localeCompare(b.entrada)).slice(0, 3);
@@ -339,16 +341,17 @@ telas.inicio = () => {
   const doMes = S.reservas.filter(r => r.entrada.startsWith(pref));
   const total = doMes.reduce((a, r) => a + num(r.valor), 0), rec = doMes.reduce((a, r) => a + Math.min(pago(r), num(r.valor)), 0);
   let html = `<div class="row"><h1>Suas reservas</h1>${statusPill()}</div>
-    <p class="muted" style="font-size:1.05rem">${cap(SEMANA[dow(h)])}, ${dataCurta(h)}</p>`;
+    <p class="muted" style="font-size:1.05rem">${cap(SEMANA[dow(h)])}, ${dataCurta(h)}</p>
+    <button type="button" class="btn" data-act="nova" aria-keyshortcuts="N" title="Atalho no computador: tecla N">Nova reserva<span class="atalho" aria-hidden="true">N</span></button>`;
   for (const r of airbnb) html += `<div class="alert"><strong>O Airbnb já pagou a reserva de ${esc(r.hospede)}?</strong><br>${R$(falta(r))}, previsto para ${dmy(airbnbData(r))}.
       <div class="grid2" style="margin-top:10px"><button type="button" class="btn small" data-act="airbnbOk" data-v="${r.id}">Sim, já caiu</button><button type="button" class="btn line small" data-act="airbnbAdiar" data-v="${r.id}">Ainda não</button></div></div>`;
   if (dentro.length) { html += `<h2>Hospedados agora</h2>`; html += dentro.map(r => cardReserva(r, "sai " + quando(r.saida))).join(""); }
   html += `<h2>Próximas entradas</h2>`;
   html += prox.length ? prox.map(r => cardReserva(r, quando(r.entrada))).join("") : `<div class="empty">Nenhuma entrada marcada.<br>Toque em <strong>Nova reserva</strong> para cadastrar.</div>`;
+  if (todas.length > prox.length) html += `<button type="button" class="btn line" data-act="proximas">Ver todas as próximas (${todas.length})</button>`;
   html += `<div class="card soft"><div style="font-weight:700;font-size:1.05rem">${cap(MESES[m-1])}</div>
     <div class="grid2" style="margin-top:6px"><div><div>Já recebido</div><div class="big">${R$(rec)}</div></div><div><div>Falta receber</div><div class="big">${R$(Math.max(0, total - rec))}</div></div></div>
-    <button type="button" class="back" style="margin-top:6px;text-decoration:underline" data-act="despesas">Ver despesas e saldo</button></div>
-    <button type="button" class="btn" data-act="nova">Nova reserva</button>`;
+    <button type="button" class="back" style="margin-top:6px;text-decoration:underline" data-act="despesas">Ver despesas e saldo</button></div>`;
   return html;
 };
 telas.calendario = () => {
@@ -472,7 +475,7 @@ folhas.form = () => {
     ${segOpts("fOrigem", F.origem, [["direto", "Direto"], ["airbnb", "Airbnb"]], "Origem da reserva")}
     <div class="grid2"><label class="f">Nome do hóspede<input data-f="hospede" value="${esc(F.hospede)}" autocomplete="off" autocapitalize="words"></label>
       <label class="f">WhatsApp (opcional)<input data-f="tel" type="tel" inputmode="tel" value="${esc(F.tel)}" placeholder="(71) 90000-0000"></label></div>
-    <div class="grid2"><label class="f">Entrada<input data-f="entrada" type="date" value="${F.entrada}"></label><label class="f">Saída<input data-f="saida" type="date" value="${F.saida}"></label></div>
+    <div class="grid2"><label class="f">Entrada<input data-f="entrada" type="date" value="${F.entrada}"></label><label class="f">Saída<input data-f="saida" type="date" value="${F.saida}" min="${F.entrada ? addDias(F.entrada, 1) : ""}"></label></div>
     <label class="f" id="lblValor">${F.origem === "airbnb" ? "Valor que o Airbnb vai pagar" : "Valor total"}<input data-f="valor" inputmode="decimal" autocomplete="off" value="${esc(F.valor)}" placeholder="R$ 0,00"></label>
     <div id="fDiaria"></div>
     ${nova && F.origem === "direto" ? `<label class="f">Já pago (sinal)<input data-f="pagoIni" inputmode="decimal" autocomplete="off" value="${esc(F.pagoIni)}" placeholder="R$ 0,00"></label>` : ""}
@@ -516,6 +519,12 @@ folhas.despesas = () => {
     <div class="card stack"><label class="f">O que foi<input id="dDesc" placeholder="Ex.: energia, condomínio…" autocomplete="off"></label>
       <div class="grid2"><label class="f">Valor<input id="dValor" inputmode="decimal" autocomplete="off" placeholder="R$ 0,00"></label><label class="f">Data<input id="dData" type="date" value="${pref === hoje().slice(0, 7) ? hoje() : pref + "-01"}"></label></div>
       <button type="button" class="btn" data-act="addDesp">Adicionar despesa</button></div>`;
+};
+folhas.proximas = () => {
+  const h = hoje(), rs = S.reservas.filter(r => r.entrada > h).sort((a, b) => a.entrada.localeCompare(b.entrada));
+  let html = `<h1>Próximas entradas</h1>`, mes = "";
+  for (const r of rs) { const [y, m] = ymd(r.entrada), k = y + "-" + m; if (k !== mes) { mes = k; html += `<h2>${cap(MESES[m-1])} ${y}</h2>`; } html += cardReserva(r, quando(r.entrada)); }
+  return html || `<div class="empty">Nenhuma entrada marcada.</div>`;
 };
 folhas.diarias = () => `<h1>Valores de diária</h1>
   ${S.diarias.length ? `<div class="list">${S.diarias.map(d => `<div class="li"><span class="grow"><strong>${esc(d.nome)}</strong><br>${R$(d.valor)}</span><button type="button" class="x" data-act="excluirDiaria" data-v="${d.id}" aria-label="Excluir ${esc(d.nome)}">Excluir</button></div>`).join("")}</div>` : `<div class="empty">Nenhum valor salvo.</div>`}
@@ -617,6 +626,7 @@ const acoes = {
     salvar(); const eraNova = !F.id;
     UI.stack.pop(); UI.form = null; try { ignorarPop++; history.back(); } catch {}
     if (eraNova) { UI.casa = F.casa; lsSet("casa", F.casa); }
+    { const [yy, mm] = ymd(F.entrada); UI.calY = yy; UI.calM = mm; }
     renderFolha(); render(); toast(eraNova ? "Reserva salva" : "Alterações salvas");
   },
   editar: v => { const r = S.reservas.find(x => x.id === v); UI.form = {id: r.id, casa: r.casa, origem: r.origem, hospede: r.hospede, tel: r.tel || "", entrada: r.entrada, saida: r.saida, valor: String(r.valor).replace(".", ","), pagoIni: "", obs: r.obs || ""}; abrirFolha("form"); },
@@ -657,6 +667,7 @@ const acoes = {
     if (!await confirma(`Excluir “${esc(d.desc)}”?`, `${R$(d.valor)} de ${dmy(d.data)}.`, "Sim, excluir")) return;
     S.despesas = S.despesas.filter(x => x.id !== v); salvar(); renderFolha(); toast("Despesa excluída", "Desfazer", () => { S.despesas.push(d); salvar(); renderFolha(); }); },
   diarias: () => abrirFolha("diarias"),
+  proximas: () => abrirFolha("proximas"),
   addDiaria: () => { const nome = $("#nNome").value.trim(), val = num($("#nValor").value); if (!nome || val <= 0) return toast("Escreva o nome e o valor");
     S.diarias.push({id: uid(), nome, valor: val}); salvar(); renderFolha(); toast("Valor salvo"); },
   excluirDiaria: async v => { const d = S.diarias.find(x => x.id === v); if (!await confirma(`Excluir “${esc(d.nome)}”?`, "", "Sim, excluir")) return; S.diarias = S.diarias.filter(x => x.id !== v); salvar(); renderFolha(); },
@@ -681,13 +692,23 @@ document.addEventListener("click", e => {
   const f = acoes[b.dataset.act]; if (f) { e.preventDefault(); f(b.dataset.v, b); }
 });
 document.addEventListener("keydown", e => {
+  if ((e.key === "n" || e.key === "N") && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest("input,textarea,select,[contenteditable]")
+      && !UI.stack.length && !$("#dlg").classList.contains("open") && !$("#lock").classList.contains("open")) { e.preventDefault(); novaReserva(); return; }
   if (e.key !== "Escape") return;
   if ($("#dlg").classList.contains("open")) { $("#dlg").dispatchEvent(new MouseEvent("click", {bubbles: true})); return; }
   if (UI.stack.length && !$("#lock").classList.contains("open")) fecharFolha();
 });
 document.addEventListener("input", e => {
   const t = e.target;
-  if (t.dataset.f && UI.form) { UI.form[t.dataset.f] = t.value; atualizaForm(); return; }
+  if (t.dataset.f && UI.form) {
+    UI.form[t.dataset.f] = t.value;
+    if (t.dataset.f === "entrada" && /^\d{4}-\d\d-\d\d$/.test(t.value)) {      // a saída acompanha a entrada (o seletor abre no mês certo)
+      const si = document.querySelector('[data-f="saida"]'), F = UI.form, dur = F._dur || 1;
+      if (!F.saida || F.saida <= t.value) { F.saida = addDias(t.value, dur); if (si) si.value = F.saida; }
+      if (si) si.min = addDias(t.value, 1);
+    }
+    if (t.dataset.f === "saida" && UI.form.entrada && t.value > UI.form.entrada) UI.form._dur = dn(t.value) - dn(UI.form.entrada);
+    atualizaForm(); return; }
   if (t.id === "calcOutro") { UI.calcOutro = t.value; if (t.value) UI.calcDiaria = null; atualizaCalc(); }
   if (t.id === "calcE" || t.id === "calcS") { UI[t.id] = t.value; atualizaCalc(); }
 });

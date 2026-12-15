@@ -1,5 +1,5 @@
 // Reservas: guarda só os arquivos do próprio site. Troque o nome ao mudar arquivos além do index.
-const CACHE = "rsv-v1";
+const CACHE = "rsv-v2";
 const ARQ = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQ))); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("rsv-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
