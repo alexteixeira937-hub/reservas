@@ -1,0 +1,995 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reservas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Reservas">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f2f1eb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1310" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap">
+<style>
+:root{
+  --bg:#f2f1eb;--surface:#fdfdfa;--surface-2:#f0f1ea;--ink:#1d2a22;--ink-2:#3a4a3f;--muted:#5f6d63;
+  --line:#e1e4d9;--field:#8b9a8e;--p1:#4e7a57;--p1-soft:#e3ece2;--deep:#2f4f36;
+  --good:#1f7f49;--good-soft:#e2f2e6;--warn:#9a5509;--warn-soft:#f8eddc;--bad:#b3362f;--bad-soft:#f9e6e4;
+  --casa-g:#4e7a57;--casa-t:#2565b8;--on-casa:#ffffff;--on-p1:#ffffff;--dot:#b0620c;--today:#1d2a22;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#0e1310;--surface:#151c17;--surface-2:#1b241e;--ink:#e6ece7;--ink-2:#c2ccc4;--muted:#9aa79d;
+  --line:#26322a;--field:#55665a;--p1:#8dbb93;--p1-soft:#1f3324;--deep:#b5d3b8;
+  --good:#4cc27a;--good-soft:#173322;--warn:#e7a446;--warn-soft:#33270f;--bad:#f07067;--bad-soft:#3a1a18;
+  --casa-g:#8dbb93;--casa-t:#7fb0f0;--on-casa:#0e1310;--on-p1:#0e1310;--dot:#e7a446;--today:#e6ece7;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1310;--surface:#151c17;--surface-2:#1b241e;--ink:#e6ece7;--ink-2:#c2ccc4;--muted:#9aa79d;
+    --line:#26322a;--field:#55665a;--p1:#8dbb93;--p1-soft:#1f3324;--deep:#b5d3b8;
+    --good:#4cc27a;--good-soft:#173322;--warn:#e7a446;--warn-soft:#33270f;--bad:#f07067;--bad-soft:#3a1a18;
+    --casa-g:#8dbb93;--casa-t:#7fb0f0;--on-casa:#0e1310;--on-p1:#0e1310;--dot:#e7a446;--today:#e6ece7;
+    color-scheme:dark;
+  }
+}
+html{font-size:16px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html[data-fonte="2"]{font-size:19.2px}
+html[data-fonte="3"]{font-size:22.4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-variant-numeric:tabular-nums;line-height:1.35;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--p1);outline-offset:2px}
+.app{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;max-width:640px;margin:0 auto}
+main#view{flex:1;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;min-width:0}
+h1,h2,h3{text-wrap:balance}
+p,.muted{text-wrap:pretty}
+:where(a,button,[data-act],input,select,label,summary){touch-action:manipulation}
+@media (prefers-reduced-motion:no-preference){:where(button,.btn,a):active{transform:scale(.97)}.btn,.seg button,nav.tabs button,.card.link{transition:transform .12s,background-color .15s,color .15s}}
+#sheet,#dlg .box{overscroll-behavior:contain}
+@media (pointer:fine){body{overscroll-behavior:none}}
+.pular{position:fixed;left:12px;top:-80px;z-index:100;background:var(--p1);color:var(--on-p1);padding:12px 16px;border-radius:12px;font-weight:700;text-decoration:none}
+.pular:focus{top:calc(env(safe-area-inset-top) + 10px)}
+h1{margin:0;font-size:1.75rem;line-height:1.2}
+h2{margin:6px 0 0;font-size:1.2rem;line-height:1.25}
+p{margin:0}
+.muted{color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-width:0}
+.card.soft{background:var(--p1-soft);border-color:var(--p1-soft)}
+.card.link{display:block;width:100%;text-align:left;color:inherit;text-decoration:none;font:inherit}
+.card.link.row{display:flex}
+.big{font-size:1.6rem;font-weight:700;line-height:1.15}
+.name{font-size:1.25rem;font-weight:700;margin-top:8px;overflow-wrap:anywhere}
+.tag{display:inline-block;border-radius:8px;padding:3px 10px;font-size:.875rem;font-weight:700;background:var(--casa-g);color:var(--on-casa)}
+.tag.t{background:var(--casa-t)}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 12px;font-size:.875rem;font-weight:600;background:var(--surface-2);color:var(--ink-2)}
+.pill.ok{background:var(--good-soft);color:var(--good)}.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:6px 18px;border-radius:12px;border:2px solid var(--p1);
+  background:var(--p1);color:var(--on-p1);font-weight:700;font-size:1.05rem;text-decoration:none;text-align:center;width:100%}
+.btn.line{background:var(--surface);color:var(--deep);border-color:var(--p1)}
+.btn.danger{background:var(--surface);color:var(--bad);border-color:var(--bad)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--bad);min-height:48px}
+.btn.small{width:auto;min-height:48px;padding:4px 16px;font-size:1rem}
+.btn:disabled{background:var(--line);border-color:var(--line);color:var(--muted);cursor:not-allowed}
+.stack{display:flex;flex-direction:column;gap:10px}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:4px}
+html[data-fonte="3"] .seg.tres{flex-direction:column}
+html[data-fonte="3"] .seg.tres button{flex:0 0 auto}
+.seg button{flex:1 1 6.5em;min-width:0;min-height:46px;border:0;border-radius:10px;background:transparent;font-weight:700;font-size:1rem;color:var(--ink);padding:4px 8px}
+.seg button[aria-pressed="true"]{background:var(--p1);color:var(--on-p1)}
+.seg button.t[aria-pressed="true"]{background:var(--casa-t)}
+label.f{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:.95rem;color:var(--ink-2);font-weight:600}
+.f input,.f select,.f textarea{width:100%;min-height:52px;border:1.5px solid var(--field);border-radius:12px;padding:8px 12px;background:var(--surface);
+  font-size:max(16px,1.05rem);font-weight:400;color:var(--ink)}
+.f textarea{min-height:80px;resize:vertical}
+.f input[type="date"]{-webkit-appearance:none;appearance:none;display:flex;align-items:center}
+.alert{border-radius:12px;padding:12px 14px;font-size:1rem;line-height:1.4;border:2px solid var(--warn);background:var(--warn-soft);color:var(--ink)}
+.alert.bad{border-color:var(--bad);background:var(--bad-soft)}
+.alert.info{border-color:var(--p1-soft);background:var(--p1-soft)}
+.kv{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:1.05rem;padding:6px 0}
+.kv strong{font-size:1.1rem}
+.list{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.li{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 8px 8px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.li:last-child{border-bottom:0}
+.li .grow{flex:1 1 10rem;min-width:0;overflow-wrap:anywhere}
+.li button.x{min-height:48px;min-width:72px;border:0;background:transparent;color:var(--bad);font-weight:700;font-size:.95rem}
+.li.btnrow{width:100%;border:0;border-bottom:1px solid var(--line);background:var(--surface);text-align:left;color:inherit;justify-content:space-between}
+.empty{text-align:center;padding:22px 16px;color:var(--ink-2);background:var(--surface);border:1px dashed var(--field);border-radius:16px}
+/* calendario */
+.monthbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.monthbar .nav{width:52px;height:52px;flex:none;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:1.6rem;line-height:1;color:var(--ink)}
+.monthbar .title{flex:1;min-width:0;min-height:52px;border:0;background:transparent;font-size:1.2rem;font-weight:700;color:var(--ink);border-radius:12px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:0 -8px}
+.cal .wd{text-align:center;font-size:calc(9px + .3rem);color:var(--muted);padding-bottom:2px}
+.cal .d{position:relative;height:calc(2.4rem + 22px);border:0;border-radius:10px;background:var(--surface);color:var(--ink);padding:0;
+  font-size:calc(13px + .5rem);font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
+.cal .d.busy{background:var(--casa-g);color:var(--on-casa);font-weight:700}
+.cal.t .d.busy{background:var(--casa-t)}
+.cal .d.busy.start{box-shadow:inset 7px 0 0 var(--bg)}
+.cal .d.out{background:var(--surface);box-shadow:inset 0 -5px 0 var(--casa-g)}
+.cal.t .d.out{box-shadow:inset 0 -5px 0 var(--casa-t)}
+.cal .d.today{outline:3px solid var(--today);outline-offset:-3px}
+.cal .d .dot{width:9px;height:9px;border-radius:50%;background:var(--dot);margin-top:3px}
+.cal .d.busy .dot{background:var(--on-casa)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.95rem;color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:16px;height:16px;border-radius:5px;background:var(--casa-g);display:inline-block}
+.sw.t{background:var(--casa-t)} .sw.o{background:var(--surface);box-shadow:inset 0 -4px 0 var(--casa-g);border:1px solid var(--line)}
+.sw.o.t{box-shadow:inset 0 -4px 0 var(--casa-t)}
+.hol{display:flex;align-items:flex-start;gap:10px;font-size:1.05rem}
+.hol .dot{flex:none;width:11px;height:11px;border-radius:50%;background:var(--dot);margin-top:.45em}
+/* barra inferior */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
+  padding:6px max(10px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-right))}
+nav.tabs .in{display:flex;gap:4px;max-width:640px;margin:0 auto}
+nav.tabs button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;border:0;border-radius:12px;background:transparent;
+  color:var(--ink-2);font-size:calc(11px + .125rem);font-weight:700}
+nav.tabs button[aria-current="page"]{background:var(--p1-soft);color:var(--deep)}
+nav.tabs svg{width:24px;height:24px}
+/* folha (tela por cima) */
+#sheet{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;display:none}
+#sheet.open{display:block}
+#sheet .wrap{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) 16px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.back{display:inline-flex;align-items:center;gap:4px;min-height:48px;padding:0 10px 0 2px;border:0;background:transparent;color:var(--deep);font-weight:700;font-size:1.05rem;align-self:flex-start}
+#dlg{position:fixed;inset:0;z-index:60;background:rgba(10,16,12,.5);display:none;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+#dlg.open{display:flex}
+#dlg .box{width:100%;max-width:520px;background:var(--surface);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px;max-height:90vh;overflow:auto}
+#dlg .box h2{margin:0}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));z-index:70;background:var(--ink);color:var(--surface);
+  border-radius:12px;padding:12px 16px;font-size:1rem;display:none;align-items:center;gap:14px;max-width:calc(100% - 32px)}
+#toast.open{display:flex}
+#toast button{border:0;background:transparent;color:var(--surface);font-weight:700;text-decoration:underline;min-height:40px}
+#lock{position:fixed;inset:0;z-index:90;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px}
+#lock.open{display:flex}
+#lock input{width:100%;max-width:280px;min-height:60px;text-align:center;font-size:1.6rem;letter-spacing:.3em;border:1.5px solid var(--field);border-radius:12px;background:var(--surface)}
+#print{display:none}
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  body{background:#fff;color:#000}
+  .app,#sheet,#dlg,#toast,nav.tabs,#lock{display:none!important}
+  #print{display:block;font-family:inherit;color:#000}
+  #print h1{font-size:20pt;margin:0 0 8pt}
+  #print table{width:100%;border-collapse:collapse;table-layout:fixed}
+  #print th{font-size:10pt;padding:4pt;border:1px solid #999;background:#eee}
+  #print td{height:22mm;vertical-align:top;border:1px solid #999;padding:3pt;font-size:9pt}
+  #print td .n{font-weight:700;font-size:11pt}
+  #print td.b{background:#e3ece2}
+  #print .fer{color:#9a5509;font-size:8pt}
+  #print ul{font-size:10pt;margin:8pt 0 0;padding-left:16pt}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a href="#view" class="pular">Pular para o conteúdo</a>
+<div class="app">
+  <main id="view" tabindex="-1"></main>
+</div>
+<nav class="tabs" aria-label="Menu principal"><div class="in">
+  <button type="button" data-act="tab" data-v="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Início</button>
+  <button type="button" data-act="tab" data-v="calendario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendário</button>
+  <button type="button" data-act="tab" data-v="calcular"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>Calcular</button>
+  <button type="button" data-act="tab" data-v="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Ajustes</button>
+</div></nav>
+<div id="sheet" role="dialog" aria-modal="true" aria-label="Detalhes"><div class="wrap" id="sheetIn"></div></div>
+<div id="dlg" role="alertdialog" aria-modal="true"><div class="box" id="dlgIn"></div></div>
+<div id="toast" role="status"><span id="toastTxt"></span><button type="button" id="toastBtn"></button></div>
+<div id="lock" role="dialog" aria-modal="true" aria-label="Desbloquear">
+  <h1>Reservas</h1>
+  <label class="f" style="align-items:center;text-align:center">Digite o PIN
+    <input id="pinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label>
+  <p id="pinMsg" class="muted" role="alert"></p>
+  <button type="button" class="btn" style="max-width:280px" id="pinOk">Desbloquear</button>
+  <button type="button" class="btn ghost" style="max-width:280px" id="pinForgot">Esqueci o PIN</button>
+</div>
+<div id="print"></div>
+<script>
+"use strict";
+/* ===== Configuração ===== */
+const APP_VERSION = "2026.12.15-1";
+const GOOGLE_CLIENT_ID = "681239259252-tp0tso3opp3gc5oh1m7n76srfpt2pv1i.apps.googleusercontent.com";
+const PFX = "rsv-";                        // prefixo único deste app (mesma origem de outros planners)
+const DRIVE_FILE = "app-reservas-dados.json";
+const DRIVE_FOLDER = "App de Reservas - backups";
+const SCOPE = "https://www.googleapis.com/auth/drive.file openid email";
+const CASAS = [{id:"g",nome:"Guarajuba"},{id:"t",nome:"Taquari"}];
+const K = n => PFX + n;
+
+/* ===== Utilidades ===== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const pad = n => String(n).padStart(2, "0");
+const iso = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
+const dn = s => { const [y,m,d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+const fromDn = n => { const d = new Date(n * 864e5); return iso(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()); };
+const hoje = () => { const d = new Date(); return iso(d.getFullYear(), d.getMonth() + 1, d.getDate()); };
+const addDias = (s, n) => fromDn(dn(s) + n);
+const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const MESC = ["jan.","fev.","mar.","abr.","maio","jun.","jul.","ago.","set.","out.","nov.","dez."];
+const SEMANA = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const ymd = s => s.split("-").map(Number);
+const dow = s => new Date(dn(s) * 864e5).getUTCDay();
+const brl = new Intl.NumberFormat("pt-BR", {style:"currency", currency:"BRL"});
+const R$ = v => brl.format(Math.round((Number(v) || 0) * 100) / 100).replace(/ /g, " ");
+function num(v){ if (typeof v === "number") return v; let s = String(v || "").replace(/[^\d,.-]/g, "");
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", "."); else if ((s.match(/\./g)||[]).length > 1 || /\.\d{3}$/.test(s)) s = s.replace(/\./g, "");
+  const n = parseFloat(s); return isFinite(n) ? Math.round(n * 100) / 100 : 0; }
+function dataCurta(s){ const [y,m,d] = ymd(s); return `${d} de ${MESES[m-1]}`; }
+function periodo(e, s){ const [y1,m1,d1] = ymd(e), [y2,m2,d2] = ymd(s);
+  if (y1 === y2 && m1 === m2) return `${d1} a ${d2} de ${MESES[m1-1]}`;
+  if (y1 === y2) return `${d1} de ${MESC[m1-1]} a ${d2} de ${MESC[m2-1]}`;
+  return `${d1}/${pad(m1)}/${y1} a ${d2}/${pad(m2)}/${y2}`; }
+function dmy(s){ const [y,m,d] = ymd(s); return `${pad(d)}/${pad(m)}/${y}`; }
+function quando(s){ const n = dn(s) - dn(hoje()); if (n === 0) return "hoje"; if (n === 1) return "amanhã"; if (n > 1) return `em ${n} dias`; if (n === -1) return "ontem"; return `há ${-n} dias`; }
+const noites = r => Math.max(0, dn(r.saida) - dn(r.entrada));
+const casaNome = id => (CASAS.find(c => c.id === id) || CASAS[0]).nome;
+function lsGet(k, def){ try { const v = localStorage.getItem(K(k)); return v == null ? def : JSON.parse(v); } catch { return def; } }
+function lsSet(k, v){ try { localStorage.setItem(K(k), JSON.stringify(v)); return true; } catch { return false; } }
+function lsDel(k){ try { localStorage.removeItem(K(k)); } catch {} }
+function ssGet(k){ try { return sessionStorage.getItem(K(k)); } catch { return null; } }
+function ssSet(k, v){ try { sessionStorage.setItem(K(k), v); } catch {} }
+function ssDel(k){ try { sessionStorage.removeItem(K(k)); } catch {} }
+/* Dados grandes ficam no IndexedDB (cabe muito mais que o localStorage, que é dividido com os outros apps do mesmo site) */
+let _db;
+function db(){ return _db || (_db = new Promise((ok, no) => { const r = indexedDB.open(PFX + "db", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }
+async function dbOp(modo, fn){ const d = await db(); return new Promise((ok, no) => { const t = d.transaction("kv", modo), st = t.objectStore("kv"), r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); }); }
+const dbGet = k => dbOp("readonly", st => st.get(k)).catch(() => undefined);
+const dbSet = (k, v) => dbOp("readwrite", st => st.put(v, k));
+const dbDel = k => dbOp("readwrite", st => st.delete(k)).catch(() => {});
+function stable(o){ if (Array.isArray(o)) return "[" + o.map(stable).join(",") + "]";
+  if (o && typeof o === "object") return "{" + Object.keys(o).sort().filter(k => o[k] !== undefined).map(k => JSON.stringify(k) + ":" + stable(o[k])).join(",") + "}";
+  return JSON.stringify(o); }
+
+/* ===== Dados ===== */
+function vazio(){ return {v:1, savedAt:null, reservas:[], despesas:[], diarias:[]}; }
+function normaliza(d){ const s = Object.assign(vazio(), d || {});
+  for (const k of ["reservas","despesas","diarias"]) if (!Array.isArray(s[k])) s[k] = [];
+  for (const r of s.reservas) if (!Array.isArray(r.pagamentos)) r.pagamentos = [];
+  return s; }
+let S = vazio();
+let cryptoKey = null;                       // chave AES do PIN, só na memória
+function salvar(){                          // edição da pessoa: muda savedAt e agenda a sincronização
+  S.savedAt = new Date().toISOString();
+  gravarLocal(); agendaSync();
+}
+async function gravarLocal(){
+  try {
+    if (lockCfg().on) { if (!cryptoKey) return; await dbSet("enc", await cifrar(S)); await dbDel("dados"); }
+    else await dbSet("dados", S);
+  } catch (e) { toast("Não foi possível salvar neste aparelho. Libere espaço no celular."); }
+}
+const pago = r => r.pagamentos.reduce((a, p) => a + num(p.valor), 0);
+const falta = r => Math.max(0, Math.round((num(r.valor) - pago(r)) * 100) / 100);
+const airbnbData = r => addDias(r.entrada, 1);
+const conflito = (casa, e, s, ignorar) => S.reservas.find(r => r.id !== ignorar && r.casa === casa && r.entrada < s && r.saida > e);
+
+/* ===== Feriados (calculados para qualquer ano) ===== */
+const ferCache = new Map();
+function pascoa(y){ const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),
+  h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mes=Math.floor((h+l-7*m+114)/31),dia=((h+l-7*m+114)%31)+1;
+  return iso(y, mes, dia); }
+function feriados(y, casa){
+  const key = y + casa; if (ferCache.has(key)) return ferCache.get(key);
+  const f = {}, add = (d, n) => { f[d] = f[d] ? f[d] + " e " + n : n; };
+  const P = pascoa(y);
+  add(iso(y,1,1), "Confraternização Universal");
+  add(addDias(P,-48), "Carnaval (ponto facultativo)"); add(addDias(P,-47), "Carnaval (ponto facultativo)");
+  add(addDias(P,-2), "Sexta-feira Santa"); add(P, "Páscoa");
+  add(iso(y,4,21), "Tiradentes"); add(iso(y,5,1), "Dia do Trabalho");
+  add(addDias(P,60), "Corpus Christi (ponto facultativo)");
+  add(iso(y,6,24), "São João"); add(iso(y,7,2), "Independência da Bahia");
+  add(iso(y,9,7), "Independência do Brasil"); add(iso(y,10,12), "Nossa Senhora Aparecida");
+  add(iso(y,11,2), "Finados"); add(iso(y,11,15), "Proclamação da República");
+  if (y >= 2024) add(iso(y,11,20), "Consciência Negra");
+  add(iso(y,12,25), "Natal");
+  if (casa === "g") { add(iso(y,1,7), "São Tomás de Cantuária (Camaçari)"); add(iso(y,9,28), "Emancipação de Camaçari"); }
+  ferCache.set(key, f); return f;
+}
+
+/* ===== Estado da tela ===== */
+const agora = new Date();
+const UI = { tab: "inicio", casa: lsGet("casa", "g"), calY: agora.getFullYear(), calM: agora.getMonth() + 1,
+  despY: agora.getFullYear(), despM: agora.getMonth() + 1, calcDiaria: null, calcOutro: "", calcE: hoje(), calcS: addDias(hoje(), 1), stack: [] };
+
+/* ===== Aparência e letra (só neste aparelho) ===== */
+function aplicaAparencia(){
+  const f = lsGet("fonte", 1), t = lsGet("tema", "auto"), H = document.documentElement;
+  H.dataset.fonte = String(f);
+  if (t === "auto") delete H.dataset.theme; else H.dataset.theme = t;
+  const escuro = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.setAttribute("content", escuro ? "#0e1310" : "#f2f1eb"); m.removeAttribute("media"); });
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", aplicaAparencia);
+
+/* ===== Componentes ===== */
+const tagCasa = (c, extra) => `<span class="tag ${c === "t" ? "t" : ""}">${esc(casaNome(c))}${extra ? " · " + esc(extra) : ""}</span>`;
+const segCasa = (act, v) => `<div class="seg" role="group" aria-label="Casa">${CASAS.map(c => `<button type="button" class="${c.id}" data-act="${act}" data-v="${c.id}" aria-pressed="${v === c.id}">${c.nome}</button>`).join("")}</div>`;
+function segOpts(act, v, opts, label){ return `<div class="seg${opts.length > 2 ? " tres" : ""}" role="group" aria-label="${esc(label)}">${opts.map(([k, t]) => `<button type="button" data-act="${act}" data-v="${k}" aria-pressed="${String(v) === String(k)}">${t}</button>`).join("")}</div>`; }
+function cardReserva(r, info){
+  return `<button type="button" class="card link" data-act="abrir" data-v="${r.id}">
+    <div class="row">${tagCasa(r.casa, r.origem === "airbnb" ? "Airbnb" : "Direto")}<span class="muted">${esc(info || "")}</span></div>
+    <div class="name">${esc(r.hospede || "Sem nome")}</div>
+    <div style="font-size:1.05rem;margin-top:2px">${periodo(r.entrada, r.saida)}</div>
+    ${falta(r) > 0 ? `<div class="muted" style="margin-top:4px">Falta receber ${R$(falta(r))}</div>` : `<div style="margin-top:4px;color:var(--good);font-weight:600">Pago</div>`}
+  </button>`;
+}
+
+/* ===== Telas ===== */
+const telas = {};
+telas.inicio = () => {
+  const h = hoje(), [y, m] = ymd(h);
+  const dentro = S.reservas.filter(r => r.entrada <= h && r.saida > h).sort((a, b) => a.saida.localeCompare(b.saida));
+  const prox = S.reservas.filter(r => r.entrada > h).sort((a, b) => a.entrada.localeCompare(b.entrada)).slice(0, 5);
+  const adiar = lsGet("adiar", {});
+  const airbnb = S.reservas.filter(r => r.origem === "airbnb" && falta(r) > 0 && airbnbData(r) <= h && !(adiar[r.id] && adiar[r.id] >= h))
+    .sort((a, b) => a.entrada.localeCompare(b.entrada)).slice(0, 3);
+  const pref = iso(y, m, 1).slice(0, 7);
+  const doMes = S.reservas.filter(r => r.entrada.startsWith(pref));
+  const total = doMes.reduce((a, r) => a + num(r.valor), 0), rec = doMes.reduce((a, r) => a + Math.min(pago(r), num(r.valor)), 0);
+  let html = `<div class="row"><h1>Suas reservas</h1>${statusPill()}</div>
+    <p class="muted" style="font-size:1.05rem">${cap(SEMANA[dow(h)])}, ${dataCurta(h)}</p>`;
+  for (const r of airbnb) html += `<div class="alert"><strong>O Airbnb já pagou a reserva de ${esc(r.hospede)}?</strong><br>${R$(falta(r))}, previsto para ${dmy(airbnbData(r))}.
+      <div class="grid2" style="margin-top:10px"><button type="button" class="btn small" data-act="airbnbOk" data-v="${r.id}">Sim, já caiu</button><button type="button" class="btn line small" data-act="airbnbAdiar" data-v="${r.id}">Ainda não</button></div></div>`;
+  if (dentro.length) { html += `<h2>Hospedados agora</h2>`; html += dentro.map(r => cardReserva(r, "sai " + quando(r.saida))).join(""); }
+  html += `<h2>Próximas entradas</h2>`;
+  html += prox.length ? prox.map(r => cardReserva(r, quando(r.entrada))).join("") : `<div class="empty">Nenhuma entrada marcada.<br>Toque em <strong>Nova reserva</strong> para cadastrar.</div>`;
+  html += `<div class="card soft"><div style="font-weight:700;font-size:1.05rem">${cap(MESES[m-1])}</div>
+    <div class="grid2" style="margin-top:6px"><div><div>Já recebido</div><div class="big">${R$(rec)}</div></div><div><div>Falta receber</div><div class="big">${R$(Math.max(0, total - rec))}</div></div></div>
+    <button type="button" class="back" style="margin-top:6px;text-decoration:underline" data-act="despesas">Ver despesas e saldo</button></div>
+    <button type="button" class="btn" data-act="nova">Nova reserva</button>`;
+  return html;
+};
+telas.calendario = () => {
+  const y = UI.calY, m = UI.calM, casa = UI.casa, h = hoje();
+  const ini = iso(y, m, 1), diasMes = new Date(Date.UTC(y, m, 0)).getUTCDate(), fim = iso(y, m, diasMes);
+  const fimEx = addDias(fim, 1);
+  const rs = S.reservas.filter(r => r.casa === casa && r.entrada < fimEx && r.saida > ini).sort((a, b) => a.entrada.localeCompare(b.entrada));
+  const ocup = {}, saida = {};
+  for (const r of rs) { const a = Math.max(dn(r.entrada), dn(ini)), b = Math.min(dn(r.saida), dn(fimEx));
+    for (let d = a; d < b; d++) ocup[d] = r.id; if (r.saida <= fim) saida[dn(r.saida)] = r.id; }
+  const fer = feriados(y, casa);
+  let cells = ["dom","seg","ter","qua","qui","sex","sáb"].map(d => `<div class="wd" aria-hidden="true">${d}</div>`).join("");
+  for (let i = 0; i < dow(ini); i++) cells += `<div></div>`;
+  for (let d = 1; d <= diasMes; d++) {
+    const s = iso(y, m, d), n = dn(s), id = ocup[n], f = fer[s];
+    const cls = ["d", id ? "busy" : (saida[n] ? "out" : ""), id && rs.find(x => x.id === id).entrada === s && d > 1 && ocup[n - 1] ? "start" : "", s === h ? "today" : ""].join(" ");
+    const r = id && rs.find(x => x.id === id);
+    const lab = `${d} de ${MESES[m-1]}${id ? ", ocupado por " + (r.hospede || "") : saida[n] ? ", dia de saída" : ", livre"}${f ? ", feriado: " + f : ""}`;
+    cells += `<button type="button" class="${cls}" data-act="dia" data-v="${s}" aria-label="${esc(lab)}">${d}${f ? `<span class="dot" aria-hidden="true"></span>` : ""}</button>`;
+  }
+  const fers = Object.keys(fer).filter(k => k.startsWith(ini.slice(0, 7))).sort();
+  const ehHoje = y === agora.getFullYear() && m === agora.getMonth() + 1;
+  return `<div class="row"><h1>Calendário</h1><button type="button" class="btn line small" data-act="imprimir">Imprimir</button></div>
+    ${segCasa("casa", casa)}
+    <div class="monthbar"><button type="button" class="nav" data-act="mes" data-v="-1" aria-label="Mês anterior">‹</button>
+      <button type="button" class="title" data-act="escolherMes" aria-label="Escolher mês e ano">${cap(MESES[m-1])} ${y}</button>
+      <button type="button" class="nav" data-act="mes" data-v="1" aria-label="Próximo mês">›</button></div>
+    ${ehHoje ? "" : `<button type="button" class="btn line small" style="align-self:center" data-act="hojeCal">Voltar para hoje</button>`}
+    <div class="cal ${casa}">${cells}</div>
+    <div class="legend"><span><i class="sw ${casa}"></i>Ocupado</span><span><i class="sw o ${casa}"></i>Dia de saída</span><span><i class="dot" style="width:10px;height:10px;border-radius:50%;background:var(--dot);display:inline-block"></i>Feriado</span></div>
+    ${fers.length ? `<div class="stack">${fers.map(k => `<div class="hol"><span class="dot" aria-hidden="true"></span><span><strong>${ymd(k)[2]}, ${SEMANA[dow(k)]}:</strong> ${esc(fer[k])}</span></div>`).join("")}</div>` : ""}
+    <h2>Reservas do mês</h2>
+    ${rs.length ? rs.map(r => cardReserva(r)).join("") : `<div class="empty">Nenhuma reserva em ${MESES[m-1]} em ${casaNome(casa)}.<br>Toque num dia livre para cadastrar.</div>`}`;
+};
+telas.calcular = () => {
+  const ds = S.diarias.slice().sort((a, b) => a.nome.localeCompare(b.nome));
+  const sel = ds.find(d => d.id === UI.calcDiaria);
+  const valor = sel ? num(sel.valor) : num(UI.calcOutro);
+  const n = Math.max(0, dn(UI.calcS) - dn(UI.calcE));
+  return `<h1>Calcular valor</h1>
+    <h2>Valor da diária</h2>
+    ${ds.length ? `<div class="stack">${ds.map(d => `<button type="button" class="card link row" style="min-height:56px;${d.id === UI.calcDiaria ? "border:2.5px solid var(--p1);background:var(--p1-soft)" : ""}" data-act="calcDiaria" data-v="${d.id}" aria-pressed="${d.id === UI.calcDiaria}"><span>${esc(d.nome)}</span><strong>${R$(d.valor)}</strong></button>`).join("")}</div>`
+      : `<p class="muted">Nenhum valor salvo ainda. Digite abaixo e toque em Salvar.</p>`}
+    <div class="grid2" style="align-items:end"><label class="f">${ds.length ? "Ou digite outro valor" : "Valor da diária"}<input id="calcOutro" inputmode="decimal" autocomplete="off" placeholder="R$ 0,00" value="${esc(UI.calcOutro)}"></label>
+      <button type="button" class="btn line" data-act="salvarDiaria">Salvar este valor</button></div>
+    <div class="grid2"><label class="f">Entrada<input type="date" id="calcE" value="${UI.calcE}"></label><label class="f">Saída<input type="date" id="calcS" value="${UI.calcS}"></label></div>
+    <div class="card soft" id="calcRes">${resCalc(n, valor)}</div>
+    <button type="button" class="btn" data-act="usarCalc" ${n > 0 && valor > 0 ? "" : "disabled"}>Usar em uma reserva</button>`;
+};
+function resCalc(n, valor){
+  if (n <= 0) return `<div style="font-size:1.05rem">A saída precisa ser depois da entrada.</div>`;
+  return `<div style="font-size:1.05rem">${n} ${n === 1 ? "diária" : "diárias"} × ${R$(valor)}</div><div class="big" style="font-size:2.2rem;margin-top:4px">${R$(n * valor)}</div>`;
+}
+telas.ajustes = () => {
+  const f = lsGet("fonte", 1), t = lsGet("tema", "auto"), gd = gdCfg(), lk = lockCfg();
+  const sincr = location.protocol === "https:";
+  return `<h1>Ajustes</h1>
+    <h2>Tamanho da letra</h2>
+    ${segOpts("fonte", f, [[1, "Normal"], [2, "Grande"], [3, "Maior"]], "Tamanho da letra")}
+    <p class="muted">Vale só neste aparelho. O outro celular não muda.</p>
+    <h2>Aparência</h2>
+    ${segOpts("tema", t, [["auto", "Automático"], ["light", "Claro"], ["dark", "Escuro"]], "Aparência")}
+    <h2>Google Drive</h2>
+    <div class="card stack">
+      ${!sincr ? `<p>A sincronização funciona quando o app é aberto pelo endereço do site.</p>` :
+        gd.on ? `<p>Conectado como <strong>${esc(gd.email || "conta Google")}</strong>.</p><p class="muted">${esc(statusTexto())}</p>
+          <button type="button" class="btn" data-act="syncAgora">Sincronizar agora</button>
+          <button type="button" class="btn line" data-act="backupAgora">Fazer backup agora</button>
+          <button type="button" class="btn line" data-act="verBackups">Ver e restaurar backups</button>
+          <button type="button" class="btn ghost" data-act="desconectar">Desconectar deste aparelho</button>`
+        : `<p>Entre com a conta Google das reservas para os dois celulares verem os mesmos dados.</p>
+          <button type="button" class="btn" data-act="entrar">Entrar com Google e sincronizar</button>`}
+    </div>
+    <h2>Bloqueio com PIN</h2>
+    <div class="card stack">${lk.on ? `<p>Ligado neste aparelho. Bloqueia depois de ${lk.min} min fora do app.</p>
+        <button type="button" class="btn line" data-act="bloquear">Bloquear agora</button>
+        <button type="button" class="btn ghost" data-act="pinDesligar">Desligar o PIN</button>`
+      : `<p class="muted">Opcional. Pede um número ao abrir o app neste aparelho.</p><button type="button" class="btn line" data-act="pinLigar">Ligar o PIN</button>`}</div>
+    <h2>Mais opções</h2>
+    <div class="list">
+      ${linha("diarias", "Valores de diária salvos", `${S.diarias.length} ${S.diarias.length === 1 ? "valor" : "valores"}`)}
+      ${linha("agenda", "Agenda do celular", "Colocar as próximas reservas na agenda")}
+      ${linha("exportar", "Guardar cópia em arquivo", "Baixa um arquivo com todos os dados")}
+      ${linha("importar", "Abrir cópia em arquivo", "Restaura a partir de um arquivo")}
+      ${linha("ajuda", "Como usar", "Passo a passo")}
+    </div>
+    <input type="file" id="arqImport" accept="application/json,.json" hidden>
+    <p class="muted" style="text-align:center">Versão ${APP_VERSION} · ${S.reservas.length} reservas · ${S.despesas.length} despesas</p>`;
+};
+const linha = (act, t, sub) => `<button type="button" class="li btnrow" data-act="${act}"><span class="grow"><strong style="font-size:1.05rem">${t}</strong><br><span class="muted" style="font-size:.95rem">${sub}</span></span><span aria-hidden="true" style="font-size:1.6rem">›</span></button>`;
+
+/* ===== Folhas (telas por cima) ===== */
+const folhas = {};
+folhas.reserva = ({id}) => {
+  const r = S.reservas.find(x => x.id === id); if (!r) return `<div class="empty">Esta reserva foi excluída.</div>`;
+  const tel = (r.tel || "").replace(/\D/g, "");
+  const pgs = r.pagamentos.slice().sort((a, b) => a.data.localeCompare(b.data));
+  return `<h1>Reserva</h1>
+    <div>${tagCasa(r.casa, r.origem === "airbnb" ? "Airbnb" : "Direto")}</div>
+    <div class="card"><div class="name" style="margin:0;font-size:1.4rem">${esc(r.hospede)}</div>
+      <div style="font-size:1.1rem;margin-top:4px">${periodo(r.entrada, r.saida)}</div>
+      <div class="muted">${noites(r)} ${noites(r) === 1 ? "diária" : "diárias"}${r.tel ? " · " + esc(r.tel) : ""}</div>
+      ${r.obs ? `<p style="margin-top:8px;white-space:pre-line">${esc(r.obs)}</p>` : ""}</div>
+    <div class="card"><div class="kv"><span>Total</span><strong>${R$(r.valor)}</strong></div>
+      <div class="kv"><span>Já recebido</span><strong>${R$(pago(r))}</strong></div>
+      <div class="kv" style="color:${falta(r) > 0 ? "var(--warn)" : "var(--good)"}"><span>${falta(r) > 0 ? "Falta receber" : "Tudo pago"}</span><strong>${falta(r) > 0 ? R$(falta(r)) : "✓"}</strong></div>
+      ${r.origem === "airbnb" && falta(r) > 0 ? `<p class="muted">O Airbnb deve pagar em ${dmy(airbnbData(r))}, um dia depois da entrada.</p>` : ""}</div>
+    ${pgs.length ? `<h2>Pagamentos</h2><div class="list">${pgs.map(p => `<div class="li"><span class="grow">${dmy(p.data)}<br><strong>${R$(p.valor)}</strong></span><button type="button" class="x" data-act="excluirPg" data-v="${r.id}" data-p="${p.id}" aria-label="Excluir pagamento de ${R$(p.valor)}">Excluir</button></div>`).join("")}</div>` : ""}
+    <div class="stack">
+      ${falta(r) > 0 ? `<button type="button" class="btn" data-act="pagar" data-v="${r.id}">${r.origem === "airbnb" ? "O Airbnb pagou" : "Registrar pagamento"}</button>` : ""}
+      ${tel ? `<a class="btn line" href="https://wa.me/${tel.length <= 11 ? "55" + tel : tel}" target="_blank" rel="noopener">Conversar no WhatsApp</a>` : ""}
+      <button type="button" class="btn line" data-act="editar" data-v="${r.id}">Editar reserva</button>
+      <button type="button" class="btn line" data-act="agendaUma" data-v="${r.id}">Colocar na agenda do celular</button>
+      <button type="button" class="btn ghost" data-act="excluir" data-v="${r.id}">Excluir reserva</button>
+    </div>`;
+};
+folhas.form = () => {
+  const F = UI.form, nova = !F.id;
+  return `<h1>${nova ? "Nova reserva" : "Editar reserva"}</h1>
+    ${segCasa("fCasa", F.casa)}
+    ${segOpts("fOrigem", F.origem, [["direto", "Direto"], ["airbnb", "Airbnb"]], "Origem da reserva")}
+    <div class="grid2"><label class="f">Nome do hóspede<input data-f="hospede" value="${esc(F.hospede)}" autocomplete="off" autocapitalize="words"></label>
+      <label class="f">WhatsApp (opcional)<input data-f="tel" type="tel" inputmode="tel" value="${esc(F.tel)}" placeholder="(71) 90000-0000"></label></div>
+    <div class="grid2"><label class="f">Entrada<input data-f="entrada" type="date" value="${F.entrada}"></label><label class="f">Saída<input data-f="saida" type="date" value="${F.saida}"></label></div>
+    <label class="f" id="lblValor">${F.origem === "airbnb" ? "Valor que o Airbnb vai pagar" : "Valor total"}<input data-f="valor" inputmode="decimal" autocomplete="off" value="${esc(F.valor)}" placeholder="R$ 0,00"></label>
+    <div id="fDiaria"></div>
+    ${nova && F.origem === "direto" ? `<label class="f">Já pago (sinal)<input data-f="pagoIni" inputmode="decimal" autocomplete="off" value="${esc(F.pagoIni)}" placeholder="R$ 0,00"></label>` : ""}
+    <label class="f">Observação (opcional)<textarea data-f="obs" autocomplete="off">${esc(F.obs)}</textarea></label>
+    <div id="fInfo" class="stack"></div>
+    <button type="button" class="btn" id="fSalvar" data-act="salvarForm">Salvar reserva</button>
+    <button type="button" class="btn line" data-act="voltar">Cancelar</button>`;
+};
+function atualizaForm(){
+  const F = UI.form, info = $("#fInfo"), bt = $("#fSalvar"); if (!info) return;
+  const msgs = []; let ok = true;
+  if (!F.hospede.trim()) ok = false;
+  if (!F.entrada || !F.saida) ok = false;
+  else if (F.saida <= F.entrada) { ok = false; msgs.push(`<div class="alert bad">A saída precisa ser depois da entrada.</div>`); }
+  else {
+    const c = conflito(F.casa, F.entrada, F.saida, F.id);
+    if (c) { ok = false; msgs.push(`<div class="alert bad" role="alert"><strong>Essas datas já estão ocupadas.</strong><br>${esc(c.hospede)} está em ${casaNome(c.casa)} de ${periodo(c.entrada, c.saida)}.</div>`); }
+    const n = dn(F.saida) - dn(F.entrada);
+    msgs.push(`<div class="alert info">${n} ${n === 1 ? "diária" : "diárias"}${F.origem === "airbnb" ? `. <strong>Recebe em ${dmy(addDias(F.entrada, 1))}</strong>, um dia depois da entrada.` : "."}</div>`);
+  }
+  if (num(F.valor) <= 0) ok = false;
+  info.innerHTML = msgs.join("");
+  bt.disabled = !ok; bt.textContent = ok ? "Salvar reserva" : (!F.hospede.trim() ? "Escreva o nome do hóspede" : num(F.valor) <= 0 && F.saida > F.entrada && !conflito(F.casa, F.entrada, F.saida, F.id) ? "Escreva o valor" : "Confira os dados acima");
+  const fd = $("#fDiaria"), n = F.entrada && F.saida ? dn(F.saida) - dn(F.entrada) : 0;
+  if (fd) fd.innerHTML = n > 0 && S.diarias.length ? `<div class="row" style="justify-content:flex-start">${S.diarias.map(d => `<button type="button" class="pill" style="border:1px solid var(--line);min-height:44px" data-act="fUsaDiaria" data-v="${d.id}">${esc(d.nome)}: ${n} × ${R$(d.valor)}</button>`).join("")}</div>` : "";
+}
+folhas.despesas = () => {
+  const y = UI.despY, m = UI.despM, casa = UI.casa, pref = iso(y, m, 1).slice(0, 7);
+  const ds = S.despesas.filter(d => d.casa === casa && d.data.startsWith(pref)).sort((a, b) => b.data.localeCompare(a.data));
+  const rs = S.reservas.filter(r => r.casa === casa && r.entrada.startsWith(pref));
+  const tr = rs.reduce((a, r) => a + num(r.valor), 0), td = ds.reduce((a, d) => a + num(d.valor), 0);
+  return `<h1>Despesas e saldo</h1>${segCasa("casaD", casa)}
+    <div class="monthbar"><button type="button" class="nav" data-act="mesD" data-v="-1" aria-label="Mês anterior">‹</button><div class="title" style="text-align:center;display:flex;align-items:center;justify-content:center">${cap(MESES[m-1])} ${y}</div><button type="button" class="nav" data-act="mesD" data-v="1" aria-label="Próximo mês">›</button></div>
+    <div class="card soft"><div class="kv"><span>Reservas do mês</span><strong>${R$(tr)}</strong></div><div class="kv"><span>Despesas</span><strong>${R$(td)}</strong></div>
+      <div class="kv" style="align-items:baseline"><span style="font-weight:700">${tr - td >= 0 ? "Sobra" : "Faltou"}</span><strong class="big">${R$(Math.abs(tr - td))}</strong></div>
+      <p class="muted" style="font-size:.9rem">Conta as reservas que entram neste mês.</p></div>
+    <h2>Despesas</h2>
+    ${ds.length ? `<div class="list">${ds.map(d => `<div class="li"><span class="grow"><strong>${esc(d.desc)}</strong><br><span class="muted">${dmy(d.data)}</span></span><strong>${R$(d.valor)}</strong><button type="button" class="x" data-act="excluirDesp" data-v="${d.id}" aria-label="Excluir ${esc(d.desc)}">Excluir</button></div>`).join("")}</div>`
+      : `<div class="empty">Nenhuma despesa neste mês.</div>`}
+    <h2>Adicionar despesa</h2>
+    <div class="card stack"><label class="f">O que foi<input id="dDesc" placeholder="Ex.: energia, condomínio…" autocomplete="off"></label>
+      <div class="grid2"><label class="f">Valor<input id="dValor" inputmode="decimal" autocomplete="off" placeholder="R$ 0,00"></label><label class="f">Data<input id="dData" type="date" value="${pref === hoje().slice(0, 7) ? hoje() : pref + "-01"}"></label></div>
+      <button type="button" class="btn" data-act="addDesp">Adicionar despesa</button></div>`;
+};
+folhas.diarias = () => `<h1>Valores de diária</h1>
+  ${S.diarias.length ? `<div class="list">${S.diarias.map(d => `<div class="li"><span class="grow"><strong>${esc(d.nome)}</strong><br>${R$(d.valor)}</span><button type="button" class="x" data-act="excluirDiaria" data-v="${d.id}" aria-label="Excluir ${esc(d.nome)}">Excluir</button></div>`).join("")}</div>` : `<div class="empty">Nenhum valor salvo.</div>`}
+  <h2>Novo valor</h2><div class="card stack"><label class="f">Nome<input id="nNome" placeholder="Ex.: Guarajuba, alta temporada" autocomplete="off"></label><label class="f">Valor da diária<input id="nValor" inputmode="decimal" autocomplete="off" placeholder="R$ 0,00"></label>
+  <button type="button" class="btn" data-act="addDiaria">Salvar valor</button></div>`;
+folhas.backups = ({lista}) => `<h1>Backups no Drive</h1>
+  <p class="muted">Toque num backup para ver a data e restaurar. Antes de restaurar, o app guarda uma cópia do que está agora.</p>
+  ${lista === null ? `<div class="empty">Carregando…</div>` : lista.length ? `<div class="list">${lista.map(b => `<button type="button" class="li btnrow" data-act="restaurar" data-v="${b.id}" data-n="${esc(b.name)}"><span class="grow"><strong>${esc(tipoBackup(b.name))}</strong><br><span class="muted">${new Date(b.createdTime).toLocaleString("pt-BR")}</span></span><span aria-hidden="true" style="font-size:1.6rem">›</span></button>`).join("")}</div>` : `<div class="empty">Nenhum backup ainda.</div>`}`;
+const tipoBackup = n => n.startsWith("diario") ? "Diário" : n.startsWith("backup") ? "Semanal" : n.startsWith("conflito") ? "Versão guardada numa junção" : n.startsWith("antes-de-juntar") ? "Antes de juntar" : n.startsWith("antes-de-restaurar") ? "Antes de restaurar" : "Manual";
+folhas.ajuda = () => `<h1>Como usar</h1><div class="stack" style="font-size:1.05rem;line-height:1.5">
+  <div class="card"><strong>Ver as reservas</strong><br>Abra <strong>Calendário</strong>. Os dias pintados estão ocupados. Toque num dia pintado para ver quem está lá.</div>
+  <div class="card"><strong>Cadastrar uma reserva</strong><br>No <strong>Início</strong>, toque em <strong>Nova reserva</strong>. Ou toque num dia livre do calendário.</div>
+  <div class="card"><strong>Dinheiro recebido</strong><br>Abra a reserva e toque em <strong>Registrar pagamento</strong>. No Airbnb, o app pergunta no Início se o dinheiro caiu.</div>
+  <div class="card"><strong>Saber o preço</strong><br>Abra <strong>Calcular</strong>, escolha a diária e as datas.</div>
+  <div class="card"><strong>Letra maior</strong><br>Em <strong>Ajustes</strong>, escolha Grande ou Maior.</div>
+  <div class="card"><strong>Voltar</strong><br>Use o botão <strong>‹ Voltar</strong> no alto da tela.</div></div>`;
+
+/* ===== Navegação ===== */
+function render(){
+  const v = $("#view"), t = telas[UI.tab] ? UI.tab : "inicio";
+  v.innerHTML = telas[t]();
+  document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-current", b.dataset.v === t ? "page" : "false"));
+  if (UI.stack.length) renderFolha();
+}
+function renderFolha(){
+  const top = UI.stack[UI.stack.length - 1], sh = $("#sheet");
+  if (!top) { sh.classList.remove("open"); document.body.style.overflow = ""; return; }
+  $("#sheetIn").innerHTML = `<button type="button" class="back" data-act="voltar">‹ Voltar</button>` + folhas[top.t](top.a || {});
+  sh.classList.add("open"); document.body.style.overflow = "hidden";
+  if (top.t === "form") atualizaForm();
+}
+function abrirFolha(t, a){ UI.stack.push({t, a}); try { history.pushState({f: UI.stack.length}, ""); } catch {} renderFolha(); $("#sheet").scrollTop = 0; }
+function fecharFolha(viaHistorico){
+  if (!UI.stack.length) return;
+  const top = UI.stack.pop(); if (top.t === "form") UI.form = null;
+  if (!viaHistorico) { try { ignorarPop++; history.back(); } catch {} }
+  renderFolha(); render(); if (!UI.stack.length) agendaSync();
+}
+let ignorarPop = 0;
+addEventListener("popstate", () => { if (ignorarPop) { ignorarPop--; return; } if (UI.stack.length) fecharFolha(true); });
+const editando = () => UI.stack.some(f => f.t === "form");
+
+/* ===== Diálogos e avisos ===== */
+function dialogo(titulo, texto, botoes){
+  return new Promise(res => {
+    $("#dlgIn").innerHTML = `<h2>${titulo}</h2>${texto ? `<p style="font-size:1.05rem">${texto}</p>` : ""}${botoes.map((b, i) => `<button type="button" class="btn ${b.c || ""}" data-i="${i}">${esc(b.t)}</button>`).join("")}`;
+    const d = $("#dlg"); d.classList.add("open");
+    $("#dlgIn").querySelector("button").focus();
+    d.onclick = e => { const b = e.target.closest("button[data-i]"); if (!b && e.target !== d) return; d.classList.remove("open"); d.onclick = null; res(b ? botoes[+b.dataset.i].v : undefined); };
+  });
+}
+const confirma = (t, txt, ok, nao) => dialogo(t, txt, [{t: nao || "Não, voltar", v: false}, {t: ok, v: true, c: "danger"}]);
+let toastT;
+function toast(msg, acao, fn){
+  const t = $("#toast"); $("#toastTxt").textContent = msg; const b = $("#toastBtn");
+  b.style.display = acao ? "" : "none"; b.textContent = acao || ""; b.onclick = () => { t.classList.remove("open"); fn && fn(); };
+  t.classList.add("open"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("open"), acao ? 6000 : 3000);
+}
+
+/* ===== Ações ===== */
+function novaReserva(pre){
+  UI.form = Object.assign({id: null, casa: UI.casa, origem: "direto", hospede: "", tel: "", entrada: hoje(), saida: addDias(hoje(), 1), valor: "", pagoIni: "", obs: ""}, pre || {});
+  abrirFolha("form");
+}
+const acoes = {
+  tab: v => { if (UI.stack.length) { ignorarPop++; history.go(-UI.stack.length); } UI.tab = v; UI.stack.length = 0; UI.form = null; renderFolha(); render(); scrollTo(0, 0); },
+  nova: () => novaReserva(),
+  abrir: v => abrirFolha("reserva", {id: v}),
+  voltar: () => fecharFolha(),
+  casa: v => { UI.casa = v; lsSet("casa", v); render(); },
+  casaD: v => { UI.casa = v; lsSet("casa", v); renderFolha(); },
+  mes: v => { let m = UI.calM + Number(v), y = UI.calY; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } UI.calM = m; UI.calY = y; render(); },
+  hojeCal: () => { UI.calY = new Date().getFullYear(); UI.calM = new Date().getMonth() + 1; render(); },
+  mesD: v => { let m = UI.despM + Number(v), y = UI.despY; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } UI.despM = m; UI.despY = y; renderFolha(); },
+  escolherMes: async () => {
+    const opts = MESES.map((n, i) => `<option value="${i + 1}" ${i + 1 === UI.calM ? "selected" : ""}>${cap(n)}</option>`).join("");
+    const r = await dialogo("Ir para o mês", `<div class="grid2"><label class="f">Mês<select id="pmM">${opts}</select></label><label class="f">Ano<input id="pmY" type="number" inputmode="numeric" min="1900" max="2200" value="${UI.calY}"></label></div>`,
+      [{t: "Cancelar", v: false, c: "line"}, {t: "Ir", v: true}]);
+    // os valores são lidos antes de fechar (o conteúdo continua no DOM)
+    if (r) { const y = Math.min(2200, Math.max(1900, parseInt($("#pmY").value) || UI.calY)); UI.calY = y; UI.calM = +$("#pmM").value; render(); }
+  },
+  dia: v => {
+    const r = S.reservas.find(x => x.casa === UI.casa && x.entrada <= v && x.saida > v);
+    if (r) abrirFolha("reserva", {id: r.id}); else novaReserva({entrada: v, saida: addDias(v, 1)});
+  },
+  imprimir: () => imprimir(),
+  despesas: () => { UI.despY = new Date().getFullYear(); UI.despM = new Date().getMonth() + 1; abrirFolha("despesas"); },
+  fCasa: v => { UI.form.casa = v; renderFolha(); },
+  fOrigem: v => { UI.form.origem = v; renderFolha(); },
+  fUsaDiaria: v => { const d = S.diarias.find(x => x.id === v), F = UI.form; if (!d) return; F.valor = String(num(d.valor) * (dn(F.saida) - dn(F.entrada))).replace(".", ","); renderFolha(); },
+  salvarForm: () => {
+    const F = UI.form; atualizaForm(); if ($("#fSalvar").disabled) return;
+    const base = {casa: F.casa, origem: F.origem, hospede: F.hospede.trim(), tel: F.tel.trim(), entrada: F.entrada, saida: F.saida, valor: num(F.valor), obs: F.obs.trim()};
+    let id = F.id;
+    if (id) { const r = S.reservas.find(x => x.id === id); Object.assign(r, base); }
+    else { id = uid(); const r = Object.assign({id, criado: new Date().toISOString(), pagamentos: []}, base);
+      if (F.origem === "direto" && num(F.pagoIni) > 0) r.pagamentos.push({id: uid(), data: hoje(), valor: num(F.pagoIni)});
+      S.reservas.push(r); }
+    salvar(); const eraNova = !F.id;
+    UI.stack.pop(); UI.form = null; try { ignorarPop++; history.back(); } catch {}
+    if (eraNova) { UI.casa = F.casa; lsSet("casa", F.casa); }
+    renderFolha(); render(); toast(eraNova ? "Reserva salva" : "Alterações salvas");
+  },
+  editar: v => { const r = S.reservas.find(x => x.id === v); UI.form = {id: r.id, casa: r.casa, origem: r.origem, hospede: r.hospede, tel: r.tel || "", entrada: r.entrada, saida: r.saida, valor: String(r.valor).replace(".", ","), pagoIni: "", obs: r.obs || ""}; abrirFolha("form"); },
+  excluir: async v => {
+    const r = S.reservas.find(x => x.id === v);
+    if (!await confirma(`Excluir a reserva de ${esc(r.hospede)}?`, `Os dias ${periodo(r.entrada, r.saida)} voltam a ficar livres em ${casaNome(r.casa)}.`, "Sim, excluir")) return;
+    const copia = JSON.parse(JSON.stringify(r)); S.reservas = S.reservas.filter(x => x.id !== v); salvar(); fecharFolha();
+    toast("Reserva excluída", "Desfazer", () => { S.reservas.push(copia); salvar(); render(); });
+  },
+  pagar: async v => {
+    const r = S.reservas.find(x => x.id === v);
+    const ok = await dialogo(r.origem === "airbnb" ? "O Airbnb pagou?" : "Registrar pagamento", `<div class="grid2"><label class="f">Valor<input id="pgV" inputmode="decimal" autocomplete="off" value="${String(falta(r)).replace(".", ",")}"></label><label class="f">Data<input id="pgD" type="date" value="${hoje()}"></label></div>`,
+      [{t: "Cancelar", v: false, c: "line"}, {t: "Salvar pagamento", v: true}]);
+    if (!ok) return; const val = num($("#pgV").value); if (val <= 0) return toast("Escreva um valor maior que zero");
+    r.pagamentos.push({id: uid(), data: $("#pgD").value || hoje(), valor: val}); salvar(); renderFolha(); toast("Pagamento registrado");
+  },
+  excluirPg: async (v, el) => {
+    const r = S.reservas.find(x => x.id === v), p = r.pagamentos.find(x => x.id === el.dataset.p);
+    if (!await confirma("Excluir este pagamento?", `${R$(p.valor)} de ${dmy(p.data)}.`, "Sim, excluir")) return;
+    r.pagamentos = r.pagamentos.filter(x => x !== p); salvar(); renderFolha();
+  },
+  airbnbOk: v => { const r = S.reservas.find(x => x.id === v); r.pagamentos.push({id: uid(), data: hoje(), valor: falta(r)}); salvar(); render(); toast("Pagamento do Airbnb registrado"); },
+  airbnbAdiar: v => { const a = lsGet("adiar", {}); a[v] = hoje(); lsSet("adiar", a); render(); toast("Pergunto de novo amanhã"); },
+  calcDiaria: v => { UI.calcDiaria = UI.calcDiaria === v ? null : v; UI.calcOutro = ""; render(); },
+  salvarDiaria: async () => {
+    const val = num(UI.calcOutro); if (val <= 0) return toast("Digite o valor da diária primeiro");
+    const nome = await dialogo("Salvar valor", `<label class="f">Nome deste valor<input id="sdN" placeholder="Ex.: Guarajuba, alta temporada" autocomplete="off"></label>`, [{t: "Cancelar", v: false, c: "line"}, {t: "Salvar", v: true}]) && $("#sdN").value.trim();
+    if (!nome) return; const d = {id: uid(), nome, valor: val}; S.diarias.push(d); UI.calcDiaria = d.id; UI.calcOutro = ""; salvar(); render(); toast("Valor salvo");
+  },
+  usarCalc: () => { const d = S.diarias.find(x => x.id === UI.calcDiaria), val = d ? num(d.valor) : num(UI.calcOutro), n = dn(UI.calcS) - dn(UI.calcE);
+    novaReserva({entrada: UI.calcE, saida: UI.calcS, valor: String(Math.round(val * n * 100) / 100).replace(".", ",")}); },
+  addDesp: () => {
+    const desc = $("#dDesc").value.trim(), val = num($("#dValor").value), data = $("#dData").value;
+    if (!desc) return toast("Escreva o que foi a despesa"); if (val <= 0) return toast("Escreva o valor"); if (!data) return toast("Escolha a data");
+    S.despesas.push({id: uid(), casa: UI.casa, desc, valor: val, data}); salvar(); renderFolha(); toast("Despesa adicionada");
+  },
+  excluirDesp: async v => { const d = S.despesas.find(x => x.id === v);
+    if (!await confirma(`Excluir “${esc(d.desc)}”?`, `${R$(d.valor)} de ${dmy(d.data)}.`, "Sim, excluir")) return;
+    S.despesas = S.despesas.filter(x => x.id !== v); salvar(); renderFolha(); toast("Despesa excluída", "Desfazer", () => { S.despesas.push(d); salvar(); renderFolha(); }); },
+  diarias: () => abrirFolha("diarias"),
+  addDiaria: () => { const nome = $("#nNome").value.trim(), val = num($("#nValor").value); if (!nome || val <= 0) return toast("Escreva o nome e o valor");
+    S.diarias.push({id: uid(), nome, valor: val}); salvar(); renderFolha(); toast("Valor salvo"); },
+  excluirDiaria: async v => { const d = S.diarias.find(x => x.id === v); if (!await confirma(`Excluir “${esc(d.nome)}”?`, "", "Sim, excluir")) return; S.diarias = S.diarias.filter(x => x.id !== v); salvar(); renderFolha(); },
+  fonte: v => { lsSet("fonte", +v); aplicaAparencia(); render(); },
+  tema: v => { lsSet("tema", v); aplicaAparencia(); render(); },
+  agenda: () => { const fut = S.reservas.filter(r => r.saida >= hoje()); if (!fut.length) return toast("Nenhuma reserva futura"); baixarIcs(fut, "reservas.ics"); },
+  agendaUma: v => baixarIcs([S.reservas.find(x => x.id === v)], "reserva.ics"),
+  exportar: () => baixar(new Blob([JSON.stringify(S, null, 1)], {type: "application/json"}), `reservas-${hoje()}.json`),
+  importar: () => $("#arqImport").click(),
+  ajuda: () => abrirFolha("ajuda"),
+  entrar: () => entrarGoogle(false),
+  syncAgora: () => sincronizar(true),
+  backupAgora: () => backupManual(),
+  verBackups: () => verBackups(),
+  restaurar: (v, el) => restaurar(v, el.dataset.n),
+  desconectar: async () => { if (!await confirma("Desconectar deste aparelho?", "Os dados continuam aqui e no Drive. Este aparelho para de sincronizar.", "Desconectar")) return;
+    const g = gdCfg(); g.on = false; lsSet("gd", g); lsDel("gt"); render(); },
+  pinLigar: () => pinLigar(), pinDesligar: () => pinDesligar(), bloquear: () => bloquear(),
+};
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
+  const f = acoes[b.dataset.act]; if (f) { e.preventDefault(); f(b.dataset.v, b); }
+});
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if ($("#dlg").classList.contains("open")) { $("#dlg").dispatchEvent(new MouseEvent("click", {bubbles: true})); return; }
+  if (UI.stack.length && !$("#lock").classList.contains("open")) fecharFolha();
+});
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.dataset.f && UI.form) { UI.form[t.dataset.f] = t.value; atualizaForm(); return; }
+  if (t.id === "calcOutro") { UI.calcOutro = t.value; if (t.value) UI.calcDiaria = null; atualizaCalc(); }
+  if (t.id === "calcE" || t.id === "calcS") { UI[t.id] = t.value; atualizaCalc(); }
+});
+function atualizaCalc(){
+  const d = S.diarias.find(x => x.id === UI.calcDiaria), val = d ? num(d.valor) : num(UI.calcOutro), n = UI.calcE && UI.calcS ? dn(UI.calcS) - dn(UI.calcE) : 0;
+  $("#calcRes").innerHTML = resCalc(n, val); const b = document.querySelector('[data-act="usarCalc"]'); if (b) b.disabled = !(n > 0 && val > 0);
+  document.querySelectorAll('[data-act="calcDiaria"]').forEach(x => { const on = x.dataset.v === UI.calcDiaria; x.setAttribute("aria-pressed", on); x.style.border = on ? "2.5px solid var(--p1)" : ""; x.style.background = on ? "var(--p1-soft)" : ""; });
+}
+document.addEventListener("change", async e => {
+  if (e.target.id !== "arqImport" || !e.target.files[0]) return;
+  try { const d = normaliza(JSON.parse(await e.target.files[0].text()));
+    if (!await confirma("Usar os dados deste arquivo?", `${d.reservas.length} reservas e ${d.despesas.length} despesas. O que está no app agora será trocado.`, "Sim, usar")) return;
+    if (gdCfg().on && tokenOk()) await enviarBackup("antes-de-restaurar", S).catch(() => {});
+    S = d; salvar(); render(); toast("Dados restaurados");
+  } catch { toast("Esse arquivo não é uma cópia do app"); }
+  e.target.value = "";
+});
+
+/* ===== Arquivos: imprimir, agenda e baixar ===== */
+function imprimir(){
+  const y = UI.calY, m = UI.calM, casa = UI.casa, ini = iso(y, m, 1), dias = new Date(Date.UTC(y, m, 0)).getUTCDate(), fimEx = iso(m === 12 ? y + 1 : y, m === 12 ? 1 : m + 1, 1);
+  const rs = S.reservas.filter(r => r.casa === casa && r.entrada < fimEx && r.saida > ini).sort((a, b) => a.entrada.localeCompare(b.entrada));
+  const fer = feriados(y, casa);
+  let tr = "<tr>", col = 0, html = "";
+  for (let i = 0; i < dow(ini); i++) { tr += "<td></td>"; col++; }
+  for (let d = 1; d <= dias; d++) {
+    const s = iso(y, m, d), r = rs.find(x => x.entrada <= s && x.saida > s), sai = rs.find(x => x.saida === s);
+    tr += `<td class="${r ? "b" : ""}"><div class="n">${d}</div>${fer[s] ? `<div class="fer">${esc(fer[s])}</div>` : ""}${r && (r.entrada === s || d === 1) ? `<div>${esc(r.hospede)}<br>${R$(r.valor)}</div>` : ""}${sai && !r ? `<div>saída ${esc(sai.hospede)}</div>` : ""}</td>`;
+    if (++col === 7) { html += tr + "</tr>"; tr = "<tr>"; col = 0; }
+  }
+  if (col) html += tr + "<td></td>".repeat(7 - col) + "</tr>";
+  $("#print").innerHTML = `<h1>${casaNome(casa)}: ${cap(MESES[m-1])} de ${y}</h1><table><thead><tr>${["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map(d => `<th>${d}</th>`).join("")}</tr></thead><tbody>${html}</tbody></table>
+    <ul>${rs.map(r => `<li>${esc(r.hospede)}: ${periodo(r.entrada, r.saida)} · ${r.origem === "airbnb" ? "Airbnb" : "Direto"} · ${R$(r.valor)}${falta(r) > 0 ? ` (falta ${R$(falta(r))})` : " (pago)"}</li>`).join("")}</ul>`;
+  setTimeout(() => window.print(), 50);
+}
+function baixarIcs(rs, nome){
+  const dt = s => s.replace(/-/g, ""), st = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+  const ev = rs.map(r => ["BEGIN:VEVENT", `UID:${r.id}@reservas`, `DTSTAMP:${st}`, `DTSTART;VALUE=DATE:${dt(r.entrada)}`, `DTEND;VALUE=DATE:${dt(r.saida)}`,
+    `SUMMARY:${casaNome(r.casa)}: ${(r.hospede || "").replace(/[,;\\]/g, " ")}${r.origem === "airbnb" ? " (Airbnb)" : ""}`, `DESCRIPTION:Entrada ${dmy(r.entrada)}\\, saída ${dmy(r.saida)}`, "END:VEVENT"].join("\r\n"));
+  baixar(new Blob(["BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Reservas//PT\r\n" + ev.join("\r\n") + "\r\nEND:VCALENDAR\r\n"], {type: "text/calendar"}), nome);
+}
+async function baixar(blob, nome){
+  try { const f = new File([blob], nome, {type: blob.type}); if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f]}); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+/* ===== PIN (opcional, por aparelho) ===== */
+const lockCfg = () => lsGet("lock", {on: false, min: 5});
+const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function derivar(pin, salt){
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({name: "PBKDF2", hash: "SHA-256", salt, iterations: 250000}, base, 256);
+  return {raw: bits, key: await crypto.subtle.importKey("raw", bits, "AES-GCM", false, ["encrypt", "decrypt"])};
+}
+async function cifrar(obj){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({name: "AES-GCM", iv}, cryptoKey, new TextEncoder().encode(JSON.stringify(obj)));
+  return {salt: lockCfg().salt, iv: b64(iv), ct: b64(ct)};
+}
+async function decifrar(enc, key){ const pt = await crypto.subtle.decrypt({name: "AES-GCM", iv: unb64(enc.iv)}, key, unb64(enc.ct)); return JSON.parse(new TextDecoder().decode(pt)); }
+async function pinLigar(){
+  const ok = await dialogo("Ligar o PIN", `<label class="f">PIN (4 a 8 números)<input id="p1" type="password" inputmode="numeric" maxlength="8"></label><label class="f">Repita o PIN<input id="p2" type="password" inputmode="numeric" maxlength="8"></label>
+    <label class="f">Bloquear depois de<select id="pm"><option value="1">1 minuto fora do app</option><option value="5" selected>5 minutos</option><option value="15">15 minutos</option><option value="60">1 hora</option></select></label>`,
+    [{t: "Cancelar", v: false, c: "line"}, {t: "Ligar", v: true}]);
+  if (!ok) return; const p = $("#p1").value, q = $("#p2").value;
+  if (!/^\d{4,8}$/.test(p)) return toast("O PIN precisa ter de 4 a 8 números"); if (p !== q) return toast("Os dois PINs ficaram diferentes");
+  const salt = crypto.getRandomValues(new Uint8Array(16)), d = await derivar(p, salt); cryptoKey = d.key;
+  lsSet("lock", {on: true, min: +$("#pm").value, salt: b64(salt)}); await gravarLocal(); render(); toast("PIN ligado");
+}
+async function pinDesligar(){
+  const ok = await dialogo("Desligar o PIN", `<label class="f">PIN atual<input id="p0" type="password" inputmode="numeric" maxlength="8"></label>`, [{t: "Cancelar", v: false, c: "line"}, {t: "Desligar", v: true, c: "danger"}]);
+  if (!ok) return; const lk = lockCfg();
+  try { const d = await derivar($("#p0").value, unb64(lk.salt)); await decifrar(await dbGet("enc"), d.key); } catch { return toast("PIN errado"); }
+  lsSet("lock", {on: false, min: lk.min}); cryptoKey = null; await dbSet("dados", S); await dbDel("enc"); render(); toast("PIN desligado");
+}
+let pinErros = 0, pinEspera = 0, saiuEm = 0;
+function bloquear(){ if (!lockCfg().on) return; S = vazio(); cryptoKey = null; ssDel("k"); $("#lock").classList.add("open"); $("#pinIn").value = ""; $("#pinMsg").textContent = ""; setTimeout(() => $("#pinIn").focus(), 50); }
+async function tentarPin(){
+  if (Date.now() < pinEspera) { $("#pinMsg").textContent = `Espere ${Math.ceil((pinEspera - Date.now()) / 1000)} segundos.`; return; }
+  const lk = lockCfg(), pin = $("#pinIn").value; $("#pinMsg").textContent = "Conferindo…";
+  try { const d = await derivar(pin, unb64(lk.salt)); S = normaliza(await decifrar(await dbGet("enc"), d.key)); cryptoKey = d.key; ssSet("k", b64(d.raw)); pinErros = 0;
+    $("#lock").classList.remove("open"); render(); sincronizar();
+  } catch { pinErros++; $("#pinIn").value = ""; if (pinErros >= 5) { pinEspera = Date.now() + 30000; pinErros = 0; $("#pinMsg").textContent = "PIN errado 5 vezes. Espere 30 segundos."; } else $("#pinMsg").textContent = "PIN errado. Tente de novo."; }
+}
+$("#pinOk").onclick = tentarPin;
+$("#pinIn").addEventListener("keydown", e => { if (e.key === "Enter") tentarPin(); });
+$("#pinForgot").onclick = async () => {
+  const g = gdCfg();
+  if (!g.on) return dialogo("Sem cópia no Drive", "Este aparelho não está conectado ao Google Drive, então apagar o PIN apagaria os dados daqui. Tente lembrar o PIN ou use uma cópia em arquivo.", [{t: "Entendi", v: true}]);
+  if (!await confirma("Esqueceu o PIN?", "O app apaga a cópia deste aparelho e baixa de novo os dados do Google Drive. Depois você pode criar outro PIN.", "Apagar e baixar do Drive")) return;
+  await dbDel("enc"); lsSet("lock", {on: false, min: 5}); await dbDel("base"); S = vazio(); const g2 = gdCfg(); g2.remoteMod = null; lsSet("gd", g2);
+  $("#lock").classList.remove("open"); render(); if (tokenOk()) sincronizar(true); else entrarGoogle(false);
+};
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { saiuEm = Date.now(); return; }
+  const lk = lockCfg(); if (lk.on && cryptoKey && saiuEm && Date.now() - saiuEm > lk.min * 60000) { bloquear(); return; }
+  const g = gdCfg(), t = Number(ssGet("gtry") || 0);
+  if (g.on && location.protocol === "https:" && navigator.onLine && !tokenOk() && !editando() && Date.now() - t > 600000) { entrarGoogle(true); return; }
+  sincronizar();
+});
+
+/* ===== Google: login por redirecionamento ===== */
+const gdCfg = () => lsGet("gd", {on: false});
+const tokenOk = () => { const t = lsGet("gt"); return !!(t && t.t && t.exp > Date.now() + 60000); };
+const token = () => (lsGet("gt") || {}).t;
+const redirectUri = () => location.origin + location.pathname;
+function entrarGoogle(silencioso){
+  const st = uid() + uid(); ssSet("gstate", JSON.stringify({st, tab: UI.tab, silent: !!silencioso}));
+  const g = gdCfg(), p = new URLSearchParams({client_id: GOOGLE_CLIENT_ID, redirect_uri: redirectUri(), response_type: "token", scope: SCOPE, state: st, include_granted_scopes: "true"});
+  if (silencioso) { p.set("prompt", "none"); if (g.email) p.set("login_hint", g.email); ssSet("gtry", String(Date.now())); }
+  else p.set("prompt", g.email ? "consent" : "select_account consent");
+  location.assign("https://accounts.google.com/o/oauth2/v2/auth?" + p);
+}
+async function voltaDoGoogle(){
+  if (!location.hash || !/(access_token|error)=/.test(location.hash)) return;
+  const h = new URLSearchParams(location.hash.slice(1)); let st = {};
+  try { st = JSON.parse(ssGet("gstate") || "{}"); } catch {}
+  history.replaceState(null, "", location.pathname + location.search);
+  if (st.tab) UI.tab = st.tab;
+  if (!st.st || h.get("state") !== st.st) return;
+  ssDel("gstate");
+  if (h.get("error")) { UI.precisaLogin = true; return; }
+  lsSet("gt", {t: h.get("access_token"), exp: Date.now() + (Number(h.get("expires_in")) || 3600) * 1000});
+  const g = gdCfg(); g.on = true;
+  try { const r = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {headers: {Authorization: "Bearer " + token()}}); if (r.ok) g.email = (await r.json()).email || g.email; } catch {}
+  lsSet("gd", g); if (!st.silent) UI.recemConectado = true;
+}
+
+/* ===== Google Drive ===== */
+const API = "https://www.googleapis.com/drive/v3/files", UP = "https://www.googleapis.com/upload/drive/v3/files";
+async function api(url, opt = {}){
+  const r = await fetch(url, Object.assign({}, opt, {headers: Object.assign({Authorization: "Bearer " + token()}, opt.headers || {})}));
+  if (r.status === 401) { lsDel("gt"); throw Object.assign(new Error("login"), {login: true}); }
+  if (!r.ok) throw new Error("Drive " + r.status);
+  return r.status === 204 ? null : (opt.raw ? r.text() : r.json());
+}
+const q = s => encodeURIComponent(s);
+async function acharArquivo(){ const r = await api(`${API}?q=${q(`name='${DRIVE_FILE}' and trashed=false`)}&spaces=drive&fields=files(id,modifiedTime)&orderBy=modifiedTime desc`); return r.files[0] || null; }
+function multipart(meta, data){
+  const bd = "rsv" + uid(), body = `--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(data)}\r\n--${bd}--`;
+  return {body, headers: {"Content-Type": "multipart/related; boundary=" + bd}};
+}
+async function criarArquivo(data){ const m = multipart({name: DRIVE_FILE, mimeType: "application/json"}, data); return api(`${UP}?uploadType=multipart&fields=id,modifiedTime`, {method: "POST", body: m.body, headers: m.headers}); }
+async function atualizarArquivo(id, data){ return api(`${UP}/${id}?uploadType=media&fields=id,modifiedTime`, {method: "PATCH", body: JSON.stringify(data), headers: {"Content-Type": "application/json"}}); }
+async function pasta(){
+  const g = gdCfg(); if (g.folderId) return g.folderId;
+  const r = await api(`${API}?q=${q(`name='${DRIVE_FOLDER}' and mimeType='application/vnd.google-apps.folder' and trashed=false`)}&spaces=drive&fields=files(id)`);
+  let id = r.files[0] && r.files[0].id;
+  if (!id) id = (await api(`${API}?fields=id`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({name: DRIVE_FOLDER, mimeType: "application/vnd.google-apps.folder"})})).id;
+  const g2 = gdCfg(); g2.folderId = id; lsSet("gd", g2); return id;
+}
+async function enviarBackup(prefixo, data){
+  const f = await pasta(), n = new Date(), nome = `${prefixo}-${hoje()}-${pad(n.getHours())}h${pad(n.getMinutes())}.json`;
+  const m = multipart({name: nome, parents: [f], mimeType: "application/json"}, data);
+  return api(`${UP}?uploadType=multipart&fields=id`, {method: "POST", body: m.body, headers: m.headers});
+}
+async function listarBackups(){ const f = await pasta(); return (await api(`${API}?q=${q(`'${f}' in parents and trashed=false`)}&spaces=drive&orderBy=createdTime desc&pageSize=200&fields=files(id,name,createdTime)`)).files; }
+async function rotinaBackups(){
+  if (lsGet("bkdia") === hoje()) return;
+  const lista = await listarBackups(), d = lista.filter(b => b.name.startsWith("diario-")), w = lista.filter(b => b.name.startsWith("backup-"));
+  if (!d.length || d[0].name.slice(7, 17) !== hoje()) { await enviarBackup("diario", S); d.unshift({}); }
+  if (!w.length || Date.now() - new Date(w[0].createdTime) > 7 * 864e5) { await enviarBackup("backup", S); w.unshift({}); }
+  for (const b of d.slice(8)) if (b.id) await api(`${API}/${b.id}`, {method: "DELETE"});
+  for (const b of w.slice(12)) if (b.id) await api(`${API}/${b.id}`, {method: "DELETE"});
+  lsSet("bkdia", hoje());
+}
+async function backupManual(){ try { await enviarBackup("manual", S); toast("Backup feito no Drive"); } catch (e) { erroSync(e); } }
+async function verBackups(){
+  abrirFolha("backups", {lista: null});
+  try { const l = await listarBackups(); const top = UI.stack[UI.stack.length - 1]; if (top && top.t === "backups") { top.a = {lista: l}; renderFolha(); } } catch (e) { erroSync(e); }
+}
+async function restaurar(id, nome){
+  if (!await confirma("Restaurar este backup?", `${esc(tipoBackup(nome))}. O que está no app agora será guardado como backup antes.`, "Sim, restaurar")) return;
+  try { const d = normaliza(JSON.parse(await api(`${API}/${id}?alt=media`, {raw: true})));
+    await enviarBackup("antes-de-restaurar", S); S = d; salvar(); fecharFolha(); render(); toast("Backup restaurado");
+  } catch (e) { erroSync(e); }
+}
+
+/* ===== Junção em 3 vias ===== */
+const COLS = ["reservas", "despesas", "diarias"];
+function juntar(base, local, remoto){
+  const out = {v: 1, savedAt: [local.savedAt, remoto.savedAt].filter(Boolean).sort().pop() || null}, perdidos = [];
+  for (const c of COLS) {
+    const B = new Map((base ? base[c] : []).map(x => [x.id, x])), L = new Map(local[c].map(x => [x.id, x])), R = new Map(remoto[c].map(x => [x.id, x]));
+    const ids = new Set([...L.keys(), ...R.keys()]), res = [];
+    for (const id of ids) {
+      const b = B.get(id), l = L.get(id), r = R.get(id), sl = l && stable(l), sr = r && stable(r), sb = b && stable(b);
+      if (sl === sr) { res.push(r); continue; }
+      if (!base) { res.push(r || l); if (l && r) perdidos.push(l); continue; }     // primeira vez: junta tudo, o Drive vence
+      if (!b) { res.push(r || l); if (l && r) perdidos.push(l); continue; }         // criado nos dois lados
+      if (sl === sb) { if (r) res.push(r); continue; }                              // só o Drive mudou (ou apagou)
+      if (sr === sb) { if (l) res.push(l); continue; }                              // só o aparelho mudou (ou apagou)
+      if (r) { res.push(r); if (l) perdidos.push(l); } else res.push(l);           // os dois mudaram: o Drive vence; apagado lá e mudado aqui: mantém
+    }
+    out[c] = res;
+  }
+  return {dados: normaliza(out), perdidos};
+}
+const itens = d => d.reservas.length + d.despesas.length;
+
+/* ===== Sincronização ===== */
+let syncando = false, syncTimer = null, ultimoErro = "";
+function agendaSync(){ clearTimeout(syncTimer); syncTimer = setTimeout(() => sincronizar(), 2500); }
+function statusTexto(){
+  const g = gdCfg(); if (location.protocol !== "https:") return "Salvo neste aparelho";
+  if (!g.on) return "Salvo neste aparelho";
+  if (!navigator.onLine) return "Sem internet. Salvo neste aparelho";
+  if (UI.precisaLogin || !tokenOk()) return "Entre no Google para sincronizar";
+  if (ultimoErro) return ultimoErro;
+  return g.lastSync ? `Sincronizado às ${new Date(g.lastSync).toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}` : "Sincronizando…";
+}
+function statusPill(){
+  const g = gdCfg(); if (!g.on || location.protocol !== "https:") return "";
+  const t = statusTexto(), ok = t.startsWith("Sincronizado");
+  return t.startsWith("Entre") ? `<button type="button" class="pill warn" style="border:0;min-height:40px" data-act="entrar">Entrar no Google</button>` : `<span class="pill ${ok ? "ok" : "warn"}">${esc(t)}</span>`;
+}
+function erroSync(e){
+  ultimoErro = e && e.login ? "" : "Não deu para sincronizar agora";
+  if (e && e.login) UI.precisaLogin = true;
+  atualizaStatus();
+}
+function atualizaStatus(){ if (!UI.stack.length && (UI.tab === "inicio" || UI.tab === "ajustes")) render(); }
+async function sincronizar(manual){
+  const g = gdCfg();
+  if (!g.on || location.protocol !== "https:" || syncando || editando() || $("#lock").classList.contains("open")) return;
+  if (!navigator.onLine) { if (manual) toast("Sem internet agora"); atualizaStatus(); return; }
+  if (!tokenOk()) { UI.precisaLogin = true; if (manual) entrarGoogle(false); else atualizaStatus(); return; }
+  syncando = true;
+  try {
+    let meta = g.fileId ? await api(`${API}/${g.fileId}?fields=id,modifiedTime,trashed`).catch(() => null) : null;
+    if (!meta || meta.trashed) meta = await acharArquivo();
+    const base = (await dbGet("base")) || null;
+    if (!meta) {
+      const r = await criarArquivo(S); Object.assign(g, {fileId: r.id, remoteMod: r.modifiedTime, pushed: S.savedAt});
+      await dbSet("base", S);
+    } else if (meta.modifiedTime !== g.remoteMod) {
+      const remoto = normaliza(JSON.parse(await api(`${API}/${meta.id}?alt=media`, {raw: true})));
+      let final;
+      if (!S.savedAt) final = remoto;                                       // aparelho novo ou vazio: usa o Drive
+      else {
+        const mudouAqui = !base || stable(base) !== stable(S);
+        if (mudouAqui) await enviarBackup("antes-de-juntar", S).catch(() => {});
+        const {dados, perdidos} = juntar(base, S, remoto);
+        if (perdidos.length) await enviarBackup("conflito-aparelho", {v: 1, reservas: perdidos.filter(x => x.entrada), despesas: perdidos.filter(x => x.desc), diarias: perdidos.filter(x => x.nome && !x.desc)}).catch(() => {});
+        final = dados;
+        if (itens(dados) < itens(S) * 0.6 && itens(S) - itens(dados) >= 5) {          // porteiro
+          syncando = false;
+          const escolha = await dialogo("O Drive tem bem menos dados", `Este aparelho tem ${itens(S)} reservas e despesas. Juntando com o Drive ficariam ${itens(dados)}. Qual você quer manter?`,
+            [{t: "Manter a deste aparelho", v: "local"}, {t: "Usar a do Drive", v: "drive", c: "line"}]);
+          syncando = true;
+          if (escolha === "drive") { await enviarBackup("conflito-aparelho", S).catch(() => {}); final = dados; }
+          else { await enviarBackup("conflito-nuvem", remoto).catch(() => {}); final = S; final.savedAt = new Date().toISOString(); }
+        }
+      }
+      S = final; await gravarLocal();
+      if (stable(final) !== stable(remoto)) { const r = await atualizarArquivo(meta.id, final); g.remoteMod = r.modifiedTime; }
+      else g.remoteMod = meta.modifiedTime;
+      Object.assign(g, {fileId: meta.id, pushed: S.savedAt}); await dbSet("base", S);
+      if (!UI.stack.length) render(); else if (!editando()) renderFolha();
+    } else if (g.pushed !== S.savedAt || !base) {
+      const r = await atualizarArquivo(meta.id, S); Object.assign(g, {fileId: meta.id, remoteMod: r.modifiedTime, pushed: S.savedAt}); await dbSet("base", S);
+    }
+    g.lastSync = Date.now(); lsSet("gd", g); ultimoErro = ""; UI.precisaLogin = false;
+    rotinaBackups().catch(() => {});
+    if (manual) toast("Tudo sincronizado");
+  } catch (e) { erroSync(e); if (manual && !(e && e.login)) toast("Não deu para sincronizar. Tente de novo."); }
+  finally { syncando = false; atualizaStatus(); }
+}
+setInterval(() => { if (!document.hidden) sincronizar(); }, 120000);
+addEventListener("online", () => sincronizar());
+addEventListener("offline", atualizaStatus);
+
+/* ===== Início do app ===== */
+async function iniciar(){
+  aplicaAparencia();
+  await voltaDoGoogle();
+  const g = gdCfg();
+  // renova o login em silêncio antes de tudo (no máximo 1 vez a cada 10 min)
+  if (g.on && location.protocol === "https:" && navigator.onLine && !tokenOk() && !UI.precisaLogin) {
+    const t = Number(ssGet("gtry") || 0); if (Date.now() - t > 600000) { entrarGoogle(true); return; }
+  }
+  const lk = lockCfg();
+  if (lsGet("dados")) { await dbSet("dados", lsGet("dados")).catch(() => {}); lsDel("dados"); }
+  const enc = lk.on ? await dbGet("enc") : null;
+  if (lk.on && enc) {
+    const k = ssGet("k");
+    if (k) { try { const raw = unb64(k); cryptoKey = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]); S = normaliza(await decifrar(enc, cryptoKey)); } catch { cryptoKey = null; } }
+    if (!cryptoKey) { render(); bloquear(); return; }
+  } else S = normaliza(await dbGet("dados"));
+  render();
+  if (UI.recemConectado) { toast("Conectado ao Google Drive"); UI.recemConectado = false; }
+  sincronizar();
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+}
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").then(reg => {
+    reg.addEventListener("updatefound", () => { const w = reg.installing; w && w.addEventListener("statechange", () => {
+      if (w.state === "installed" && navigator.serviceWorker.controller) toast("Nova versão disponível", "Atualizar", () => location.reload()); }); });
+  }).catch(() => {});
+}
+iniciar();
+</script>
+</body>
+</html>
